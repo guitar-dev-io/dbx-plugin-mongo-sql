@@ -167,6 +167,7 @@ function showCard(td) {
     add('Unix', String(c.d.getTime() / 1000));
   } else {
     head.append(el('span', 'tag date', c.k === 'date' ? 'Date' : 'String'), fmtRel(c.d));
+    add('Locale', c.d.toLocaleString());
     add('Local', fmtLocal(c.d));
     add('ISO (UTC)', fmtIso(c.d));
     add('Unix ms', String(c.d.getTime()));
@@ -198,14 +199,14 @@ function renderDisp() {
     opts.forEach(([v, t]) => { const b = el('button', DISP[key] === v ? 'on' : null, t); b.onclick = e => { e.stopPropagation(); setDisp(key, v); }; g.append(b); });
     row.append(el('span', null, label), g); p.append(row);
   };
-  seg('Dates', 'date', [['local', 'Local'], ['iso', 'ISO (UTC)'], ['rel', 'Relative']]);
+  seg('Dates', 'date', [['both', 'Local + relative'], ['local', 'Local'], ['iso', 'ISO (UTC)'], ['rel', 'Relative']]);
   seg('ObjectId', 'oid', [['id', 'Id'], ['both', 'Id + created'], ['date', 'Created date']]);
   const sample = new Date(), n = el('div', 'note');
   n.append('Local time: ', el('b', null, TZ || 'browser'), ` (UTC${tzOffset(sample)}). Hover a date or ObjectId cell for every format; click values in the document panel to copy.`);
   p.append(n);
 }
 function setDisp(k, v) {
-  DISP[k] = v; try { localStorage.setItem('mongosql:disp', JSON.stringify(DISP)); } catch {}
+  DISP[k] = v; store.set('disp', DISP);
   renderDisp(); if (S.tab === 'table' && !S.write) renderTable(); if (S.sel >= 0) openDetail(S.sel);
 }
 $('dispbtn').onclick = e => {

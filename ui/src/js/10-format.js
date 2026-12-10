@@ -6,7 +6,7 @@ function fmtDate(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` + (ms ? '.' + pad(ms, 3) : '');
 }
 // Display options: how dates and ObjectIds read (persisted per user).
-const DISP = Object.assign({ date: 'local', oid: 'id' }, (() => { try { return JSON.parse(localStorage.getItem('mongosql:disp')) || {}; } catch { return {}; } })());
+const DISP = { date: 'both', oid: 'id' };
 const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
 function tzOffset(d) {
   const m = -d.getTimezoneOffset(), a = Math.abs(m);
@@ -22,7 +22,8 @@ function fmtRel(d) {
     : a < 31536000 ? [sec / 2592000, 'month'] : [sec / 31536000, 'year'];
   return RTF ? RTF.format(Math.round(n), u) : fmtDate(d);
 }
-const fmtMode = d => DISP.date === 'iso' ? fmtIso(d) : DISP.date === 'rel' ? fmtRel(d) : fmtDate(d);
+const fmtBoth = d => isNaN(d) ? 'Invalid date' : d.toLocaleString(undefined, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' - ' + fmtRel(d);
+const fmtMode = d => DISP.date === 'both' ? fmtBoth(d) : DISP.date === 'iso' ? fmtIso(d) : DISP.date === 'rel' ? fmtRel(d) : fmtDate(d);
 // The 4-byte timestamp at the start of every ObjectId is its creation time.
 const oidDate = hex => new Date(parseInt(hex.slice(0, 8), 16) * 1000);
 const ISO_STR = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;

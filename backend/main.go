@@ -22,6 +22,7 @@ const (
 type plugin struct {
 	mu    sync.Mutex
 	conns map[string]*mongoexec.Conn
+	prefs preferenceStore
 }
 
 func obj(v any) map[string]any {
@@ -192,6 +193,8 @@ func (p *plugin) Handle(_ dbx.RequestContext, method string, raw json.RawMessage
 			return nil, fail(err)
 		}
 		return map[string]any{"databases": names, "current": c.Database}, nil
+	case "ui/preferences-get", "ui/preferences-set":
+		return p.prefs.handle(method, v)
 	case "image/fetch":
 		data, err := fetchImage(text(v["url"]))
 		if err != nil {

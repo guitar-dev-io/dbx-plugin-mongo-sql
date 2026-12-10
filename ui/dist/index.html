@@ -249,6 +249,21 @@ td.rn{cursor:pointer}td.rn:hover{color:var(--acc)}
 .mbox textarea{flex:1;width:100%;border:0;resize:none;outline:none;padding:12px 16px;font:12px/1.6 var(--mono);background:var(--bg);color:var(--fg);tab-size:2}
 .mbox textarea:disabled{opacity:.4}
 .mbox .hint{padding:6px 14px;font-size:11.5px;color:var(--mut);border-top:1px solid var(--line);background:var(--bg2)}
+#saved{top:40px;right:10px;width:min(560px,80%);max-height:340px}
+.pop .it.sv{display:flex;gap:10px;align-items:center;font-family:inherit}
+.pop .it.sv b{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis}
+.pop .it.sv .mut{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font:11.5px var(--mono);color:var(--mut)}
+.mbox.small{height:auto;width:min(420px,100%)}
+.mrow{display:flex;align-items:center;gap:12px;padding:14px}
+.mrow label{width:64px;color:var(--mut);font-size:12.5px}
+.mrow input,.mrow select{flex:1;min-width:0}
+.mform{flex:1;min-height:0;display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto auto auto 1fr;gap:12px 14px;padding:16px 18px;align-items:center}
+.mform>label{color:var(--mut);font-size:12.5px}
+.mform>label.top{align-self:start;padding-top:8px}
+.mform .parent{font-family:var(--mono)}
+.mform input,.mform select{width:100%;padding:6px 10px;font:inherit}
+.mform input[readonly]{background:var(--bg2);color:var(--mut)}
+.mform textarea{width:100%;height:100%;min-height:0;border:1px solid var(--line2);border-radius:8px;background:var(--bg2)}
 
 </style></head>
 <body>
@@ -274,9 +289,12 @@ td.rn{cursor:pointer}td.rn:hover{color:var(--acc)}
     <span class="sp"></span>
     <button class="ghost" id="fmt" title="Format SQL (⇧⌥F)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Format</button>
     <button class="ghost" id="histbtn" title="Query history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>
+    <button class="ghost" id="savebtn" title="Save this query (⌘S)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Save</button>
+    <button class="ghost" id="savedbtn" title="Saved queries"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>Saved</button>
     <span class="sep"></span>
     <button class="primary" id="run" title="Run the selection, or the statement under the cursor"><svg id="runic" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg><span id="runlbl">Run</span><kbd>⌘↵</kbd></button>
     <div class="pop" id="hist" hidden></div>
+    <div class="pop" id="saved" hidden></div>
   </div>
   <div class="editor">
     <div id="gutter">1</div>
@@ -328,10 +346,25 @@ const bridge = window.dbxPlugin;
 let connectionId = null;
 const call = (m, p = {}) => bridge.invoke(m, { connectionId, ...p });
 const msg = e => (e && (e.message || (e.error && e.error.message))) || String(e);
+// UI state lives in the backend (ui/preferences-*), per connection: the frame's localStorage is lost on reopen.
+// Reads come from memory (filled by store.load()); writes go to the backend a moment later.
+const PREF = {}, dirtyPrefs = new Set();
+let prefTimer = null;
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('mongosql:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('mongosql:' + k, JSON.stringify(v)); } catch {} },
+  get(k, d) { const v = PREF[k]; if (v === undefined) return d; try { return JSON.parse(v); } catch { return d; } },
+  set(k, v) {
+    const s = JSON.stringify(v); if (PREF[k] === s) return;
+    PREF[k] = s; dirtyPrefs.add(k); clearTimeout(prefTimer); prefTimer = setTimeout(store.flush, 400);
+  },
+  flush() {
+    clearTimeout(prefTimer); if (!connectionId) return;
+    const ks = [...dirtyPrefs]; dirtyPrefs.clear();
+    ks.forEach(k => call('ui/preferences-set', { key: k, value: PREF[k] }).catch(() => dirtyPrefs.add(k)));
+  },
+  async load() { const r = await call('ui/preferences-get'); Object.assign(PREF, (r && r.values) || {}); },
 };
+addEventListener('pagehide', () => store.flush());
+document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const S = { cols: [], rows: [], view: [], sort: null, filter: '', tab: 'table', plan: null, sel: -1, running: false, allColls: [] };
 
@@ -345,7 +378,7 @@ function fmtDate(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` + (ms ? '.' + pad(ms, 3) : '');
 }
 // Display options: how dates and ObjectIds read (persisted per user).
-const DISP = Object.assign({ date: 'local', oid: 'id' }, (() => { try { return JSON.parse(localStorage.getItem('mongosql:disp')) || {}; } catch { return {}; } })());
+const DISP = { date: 'both', oid: 'id' };
 const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
 function tzOffset(d) {
   const m = -d.getTimezoneOffset(), a = Math.abs(m);
@@ -361,7 +394,8 @@ function fmtRel(d) {
     : a < 31536000 ? [sec / 2592000, 'month'] : [sec / 31536000, 'year'];
   return RTF ? RTF.format(Math.round(n), u) : fmtDate(d);
 }
-const fmtMode = d => DISP.date === 'iso' ? fmtIso(d) : DISP.date === 'rel' ? fmtRel(d) : fmtDate(d);
+const fmtBoth = d => isNaN(d) ? 'Invalid date' : d.toLocaleString(undefined, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' - ' + fmtRel(d);
+const fmtMode = d => DISP.date === 'both' ? fmtBoth(d) : DISP.date === 'iso' ? fmtIso(d) : DISP.date === 'rel' ? fmtRel(d) : fmtDate(d);
 // The 4-byte timestamp at the start of every ObjectId is its creation time.
 const oidDate = hex => new Date(parseInt(hex.slice(0, 8), 16) * 1000);
 const ISO_STR = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
@@ -650,6 +684,7 @@ function showCard(td) {
     add('Unix', String(c.d.getTime() / 1000));
   } else {
     head.append(el('span', 'tag date', c.k === 'date' ? 'Date' : 'String'), fmtRel(c.d));
+    add('Locale', c.d.toLocaleString());
     add('Local', fmtLocal(c.d));
     add('ISO (UTC)', fmtIso(c.d));
     add('Unix ms', String(c.d.getTime()));
@@ -681,14 +716,14 @@ function renderDisp() {
     opts.forEach(([v, t]) => { const b = el('button', DISP[key] === v ? 'on' : null, t); b.onclick = e => { e.stopPropagation(); setDisp(key, v); }; g.append(b); });
     row.append(el('span', null, label), g); p.append(row);
   };
-  seg('Dates', 'date', [['local', 'Local'], ['iso', 'ISO (UTC)'], ['rel', 'Relative']]);
+  seg('Dates', 'date', [['both', 'Local + relative'], ['local', 'Local'], ['iso', 'ISO (UTC)'], ['rel', 'Relative']]);
   seg('ObjectId', 'oid', [['id', 'Id'], ['both', 'Id + created'], ['date', 'Created date']]);
   const sample = new Date(), n = el('div', 'note');
   n.append('Local time: ', el('b', null, TZ || 'browser'), ` (UTC${tzOffset(sample)}). Hover a date or ObjectId cell for every format; click values in the document panel to copy.`);
   p.append(n);
 }
 function setDisp(k, v) {
-  DISP[k] = v; try { localStorage.setItem('mongosql:disp', JSON.stringify(DISP)); } catch {}
+  DISP[k] = v; store.set('disp', DISP);
   renderDisp(); if (S.tab === 'table' && !S.write) renderTable(); if (S.sel >= 0) openDetail(S.sel);
 }
 $('dispbtn').onclick = e => {
@@ -1042,14 +1077,23 @@ function openValueDialog(td) {
   const init = c.k === 'json' ? JSON.stringify(raw, null, 2) : editText(c, raw);
   const back = el('div', 'modal'), box = el('div', 'mbox'), head = el('div', 'mhead');
   back.id = 'vdlg';
-  const title = el('b', null, col), sub = el('span', 'mut', `Document ${i + 1} · ${S.plan.collection}`);
+  const idc = r.row._id !== undefined ? norm(r.row._id) : null;
+  const closeX = el('button', 'ghost icon', '✕'); closeX.title = 'Close (Esc)';
+  head.append(el('b', null, 'Edit Value' + (idc ? ` - _id: ${idc.k === 'str' ? JSON.stringify(idc.t) : idc.t}` : '')), el('span', 'sp'), closeX);
   const sel = el('select'); VTYPES.forEach(([v, l]) => { const o = el('option', null, l); o.value = v; sel.append(o); });
   sel.value = KIND_TYPE[c.k] || 'auto'; sel.title = 'Data type to store';
-  head.append(title, sub, el('span', 'sp'), el('span', 'mut', 'Type'), sel);
+  const field = el('input'); field.value = col; field.readOnly = true;
+  const form = el('div', 'mform');
+  const line = (label, node) => { form.append(el('label', null, label), node); };
+  line('Parent', el('b', 'parent', col.includes('.') ? '{' + col.split('.').slice(0, -1).join('.') + '}' : '{document}'));
+  line('Field', field);
+  line('Type', sel);
   const ta = el('textarea'); ta.value = init; ta.spellcheck = false;
+  line('Value', ta); form.lastChild.classList.add('grow'); form.children[form.children.length - 2].classList.add('top');
   const hint = el('div', 'hint'), foot = el('div', 'dfoot'), m = el('span', 'msg');
   const cancel = el('button', 'ghost', 'Cancel'), save = el('button', 'acc', 'Save');
-  foot.append(m, cancel, save); box.append(head, ta, hint, foot); back.append(box); document.body.append(back);
+  foot.append(m, cancel, save); box.append(head, form, hint, foot); back.append(box); document.body.append(back);
+  closeX.onclick = () => back.remove();
   const hints = {
     auto: 'Keeps the type already stored (numbers stay numbers, dates stay dates).', json: 'Extended JSON, e.g. {"at": {"$date": "2024-03-01T00:00:00Z"}, "n": {"$numberLong": "5"}}.',
     string: 'Stored exactly as typed.', bool: 'true or false.', date: 'Local time (2024-03-01 17:00:00) or ISO with Z.', oid: '24 hex characters.', null: 'Stores null.',
@@ -1137,7 +1181,7 @@ function formatEditor() {
 }
 $('fmt').onclick = formatEditor;
 function setSql(q) { sqlEl.value = q; syncGutter(); saveSql(); }
-function saveSql() { if (connectionId) store.set('sql:' + connectionId, sqlEl.value); }
+function saveSql() { if (connectionId) store.set('sql', sqlEl.value); }
 sqlEl.addEventListener('input', e => {
   syncGutter(); saveSql();
   const typed = e.inputType === 'insertText' && e.data;
@@ -1352,9 +1396,10 @@ document.addEventListener('click', e => { if (!e.target.closest('#hist')) $('his
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('hist').hidden = true; closeDetail(); } });
 
 /* ---------- splitter ---------- */
+let applyEditorH = () => {};
 (() => {
   const ed = document.querySelector('.editor'), sp = $('split');
-  const h = store.get('editorH', 160); ed.style.height = h + 'px';
+  applyEditorH = () => { ed.style.height = store.get('editorH', 160) + 'px'; }; applyEditorH();
   sp.onmousedown = e => {
     e.preventDefault(); sp.classList.add('drag');
     const y0 = e.clientY, h0 = ed.offsetHeight;
@@ -1364,6 +1409,55 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('hist').
   };
 })();
 
+
+/* ===== 75-saved.js ===== */
+/* ---------- saved queries ---------- */
+// [{ name, sql }], kept per connection. Saving under an existing name replaces that query.
+const savedList = () => store.get('saved', []);
+function askName(initial) {
+  return new Promise(resolve => {
+    const back = el('div', 'modal'), box = el('div', 'mbox small'), head = el('div', 'mhead');
+    head.append(el('b', null, 'Save query'));
+    const row = el('div', 'mrow'), inp = el('input'); inp.value = initial; inp.placeholder = 'Name'; inp.spellcheck = false;
+    row.append(el('label', null, 'Name'), inp);
+    const foot = el('div', 'dfoot'), cancel = el('button', 'ghost', 'Cancel'), ok = el('button', 'acc', 'Save');
+    foot.append(el('span', 'msg'), cancel, ok); box.append(head, row, foot); back.append(box); document.body.append(back);
+    const done = v => { back.remove(); resolve(v); };
+    cancel.onclick = () => done(null); ok.onclick = () => done(inp.value.trim() || null);
+    back.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); ok.click(); } else if (e.key === 'Escape') cancel.click(); });
+    inp.focus(); inp.select();
+  });
+}
+async function saveCurrentQuery() {
+  const q = sqlEl.value.trim(); if (!q) { toast('Nothing to save', true); return; }
+  const list = savedList(), same = list.find(x => x.sql === q);
+  const guess = same ? same.name : (fromCollection(q) ? fromCollection(q) + ' · ' : '') + q.replace(/\s+/g, ' ').slice(0, 30);
+  const name = await askName(guess); if (!name) return;
+  const next = list.filter(x => x.name !== name); next.unshift({ name, sql: q });
+  store.set('saved', next); toast(`Saved “${name}”`);
+}
+$('savebtn').onclick = saveCurrentQuery;
+$('savedbtn').onclick = e => {
+  e.stopPropagation(); $('hist').hidden = true;
+  const p = $('saved'); if (!p.hidden) { p.hidden = true; return; }
+  const draw = () => {
+    p.textContent = ''; p.append(el('div', 'ph', 'Saved queries'));
+    const list = savedList();
+    if (!list.length) p.append(el('div', 'none', 'Nothing saved yet. Use Save in the toolbar.'));
+    list.forEach(q => {
+      const it = el('div', 'it sv'), name = el('b', null, q.name), prev = el('span', 'mut', q.sql.replace(/\s+/g, ' ')), del = el('button', 'ghost icon', '✕');
+      it.title = q.sql; del.title = 'Delete';
+      it.append(name, prev, del);
+      it.onclick = () => { setSql(q.sql); p.hidden = true; sqlEl.focus(); };
+      del.onclick = ev => { ev.stopPropagation(); store.set('saved', savedList().filter(x => x.name !== q.name)); draw(); };
+      p.append(it);
+    });
+  };
+  draw(); p.hidden = false;
+};
+document.addEventListener('click', e => { if (!e.target.closest('#saved')) $('saved').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('saved').hidden = true; });
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 's' && e.target === sqlEl) { e.preventDefault(); saveCurrentQuery(); } });
 
 /* ===== 80-run.js ===== */
 /* ---------- run ---------- */
@@ -1415,13 +1509,17 @@ function renderColls() {
 }
 $('cfilter').oninput = renderColls;
 async function loadCollections() {
-  store.set('db:' + connectionId, $('db').value);
+  store.set('db', $('db').value);
   $('colls').textContent = ''; for (let i = 0; i < 6; i++) $('colls').append(el('div', 'skel'));
   renderCrumb();
   try { S.allColls = (await call('mongo/collections', { database: $('db').value })).collections || []; renderColls(); if (!S.plan) showEmpty(); }
   catch (e) { S.allColls = []; renderColls(); showError(e); }
 }
 $('refresh').onclick = () => { for (const k in fieldCache) delete fieldCache[k]; loadCollections(); };
+// Restores what the user had last time: result tab, display options, editor height.
+function applyPrefs() {
+  S.tab = store.get('tab', 'table'); Object.assign(DISP, store.get('disp', {})); applyEditorH();
+}
 async function init() {
   setConn('', 'Connecting…');
   let r;
@@ -1429,17 +1527,17 @@ async function init() {
   setConn('ok', 'Connected');
   const sel = $('db'); sel.textContent = '';
   r.databases.forEach(n => { const o = el('option', null, n); o.value = n; sel.append(o); });
-  const saved = store.get('db:' + connectionId, null);
+  const saved = store.get('db', null);
   sel.value = saved && r.databases.includes(saved) ? saved : (r.current || r.databases[0] || '');
   sel.onchange = () => { active = null; loadCollections(); };
-  const s = store.get('sql:' + connectionId, ''); if (s) setSql(s);
+  const s = store.get('sql', ''); if (s) setSql(s);
   await loadCollections();
 }
 
-S.tab = store.get('tab', 'table'); syncGutter(); renderCrumb(); showEmpty();
+syncGutter(); renderCrumb(); showEmpty();
 if (!bridge) { setConn('err', 'Host bridge unavailable'); showError('DBX Host Bridge unavailable'); }
 else {
-  const start = () => { connectionId = bridge.context && bridge.context.connectionId; if (connectionId) init().catch(showError); };
+  const start = () => { connectionId = bridge.context && bridge.context.connectionId; if (connectionId) store.load().catch(() => {}).then(() => { applyPrefs(); return init(); }).catch(showError); };
   bridge.ready.then(start, showError); bridge.onContext && bridge.onContext(start);
 }
 

@@ -14,9 +14,10 @@ document.addEventListener('click', e => { if (!e.target.closest('#hist')) $('his
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('hist').hidden = true; closeDetail(); } });
 
 /* ---------- splitter ---------- */
+let applyEditorH = () => {};
 (() => {
   const ed = document.querySelector('.editor'), sp = $('split');
-  const h = store.get('editorH', 160); ed.style.height = h + 'px';
+  applyEditorH = () => { ed.style.height = store.get('editorH', 160) + 'px'; }; applyEditorH();
   sp.onmousedown = e => {
     e.preventDefault(); sp.classList.add('drag');
     const y0 = e.clientY, h0 = ed.offsetHeight;

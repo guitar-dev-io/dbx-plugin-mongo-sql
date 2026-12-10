@@ -27,9 +27,12 @@
     <span class="sp"></span>
     <button class="ghost" id="fmt" title="Format SQL (⇧⌥F)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Format</button>
     <button class="ghost" id="histbtn" title="Query history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>
+    <button class="ghost" id="savebtn" title="Save this query (⌘S)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Save</button>
+    <button class="ghost" id="savedbtn" title="Saved queries"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>Saved</button>
     <span class="sep"></span>
     <button class="primary" id="run" title="Run the selection, or the statement under the cursor"><svg id="runic" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg><span id="runlbl">Run</span><kbd>⌘↵</kbd></button>
     <div class="pop" id="hist" hidden></div>
+    <div class="pop" id="saved" hidden></div>
   </div>
   <div class="editor">
     <div id="gutter">1</div>

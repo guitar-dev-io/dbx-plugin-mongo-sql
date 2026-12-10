@@ -29,14 +29,23 @@ function openValueDialog(td) {
   const init = c.k === 'json' ? JSON.stringify(raw, null, 2) : editText(c, raw);
   const back = el('div', 'modal'), box = el('div', 'mbox'), head = el('div', 'mhead');
   back.id = 'vdlg';
-  const title = el('b', null, col), sub = el('span', 'mut', `Document ${i + 1} · ${S.plan.collection}`);
+  const idc = r.row._id !== undefined ? norm(r.row._id) : null;
+  const closeX = el('button', 'ghost icon', '✕'); closeX.title = 'Close (Esc)';
+  head.append(el('b', null, 'Edit Value' + (idc ? ` - _id: ${idc.k === 'str' ? JSON.stringify(idc.t) : idc.t}` : '')), el('span', 'sp'), closeX);
   const sel = el('select'); VTYPES.forEach(([v, l]) => { const o = el('option', null, l); o.value = v; sel.append(o); });
   sel.value = KIND_TYPE[c.k] || 'auto'; sel.title = 'Data type to store';
-  head.append(title, sub, el('span', 'sp'), el('span', 'mut', 'Type'), sel);
+  const field = el('input'); field.value = col; field.readOnly = true;
+  const form = el('div', 'mform');
+  const line = (label, node) => { form.append(el('label', null, label), node); };
+  line('Parent', el('b', 'parent', col.includes('.') ? '{' + col.split('.').slice(0, -1).join('.') + '}' : '{document}'));
+  line('Field', field);
+  line('Type', sel);
   const ta = el('textarea'); ta.value = init; ta.spellcheck = false;
+  line('Value', ta); form.lastChild.classList.add('grow'); form.children[form.children.length - 2].classList.add('top');
   const hint = el('div', 'hint'), foot = el('div', 'dfoot'), m = el('span', 'msg');
   const cancel = el('button', 'ghost', 'Cancel'), save = el('button', 'acc', 'Save');
-  foot.append(m, cancel, save); box.append(head, ta, hint, foot); back.append(box); document.body.append(back);
+  foot.append(m, cancel, save); box.append(head, form, hint, foot); back.append(box); document.body.append(back);
+  closeX.onclick = () => back.remove();
   const hints = {
     auto: 'Keeps the type already stored (numbers stay numbers, dates stay dates).', json: 'Extended JSON, e.g. {"at": {"$date": "2024-03-01T00:00:00Z"}, "n": {"$numberLong": "5"}}.',
     string: 'Stored exactly as typed.', bool: 'true or false.', date: 'Local time (2024-03-01 17:00:00) or ISO with Z.', oid: '24 hex characters.', null: 'Stores null.',

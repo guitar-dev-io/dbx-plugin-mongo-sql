@@ -245,3 +245,18 @@ td.rn{cursor:pointer}td.rn:hover{color:var(--acc)}
 .mbox textarea{flex:1;width:100%;border:0;resize:none;outline:none;padding:12px 16px;font:12px/1.6 var(--mono);background:var(--bg);color:var(--fg);tab-size:2}
 .mbox textarea:disabled{opacity:.4}
 .mbox .hint{padding:6px 14px;font-size:11.5px;color:var(--mut);border-top:1px solid var(--line);background:var(--bg2)}
+#saved{top:40px;right:10px;width:min(560px,80%);max-height:340px}
+.pop .it.sv{display:flex;gap:10px;align-items:center;font-family:inherit}
+.pop .it.sv b{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis}
+.pop .it.sv .mut{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font:11.5px var(--mono);color:var(--mut)}
+.mbox.small{height:auto;width:min(420px,100%)}
+.mrow{display:flex;align-items:center;gap:12px;padding:14px}
+.mrow label{width:64px;color:var(--mut);font-size:12.5px}
+.mrow input,.mrow select{flex:1;min-width:0}
+.mform{flex:1;min-height:0;display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto auto auto 1fr;gap:12px 14px;padding:16px 18px;align-items:center}
+.mform>label{color:var(--mut);font-size:12.5px}
+.mform>label.top{align-self:start;padding-top:8px}
+.mform .parent{font-family:var(--mono)}
+.mform input,.mform select{width:100%;padding:6px 10px;font:inherit}
+.mform input[readonly]{background:var(--bg2);color:var(--mut)}
+.mform textarea{width:100%;height:100%;min-height:0;border:1px solid var(--line2);border-radius:8px;background:var(--bg2)}

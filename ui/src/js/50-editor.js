@@ -51,7 +51,7 @@ function formatEditor() {
 }
 $('fmt').onclick = formatEditor;
 function setSql(q) { sqlEl.value = q; syncGutter(); saveSql(); }
-function saveSql() { if (connectionId) store.set('sql:' + connectionId, sqlEl.value); }
+function saveSql() { if (connectionId) store.set('sql', sqlEl.value); }
 sqlEl.addEventListener('input', e => {
   syncGutter(); saveSql();
   const typed = e.inputType === 'insertText' && e.data;
