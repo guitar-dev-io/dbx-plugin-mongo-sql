@@ -1,0 +1,81 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mongo SQL</title>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d0d7de;--panel:#f6f8fa;--acc:#0969da;--err:#cf222e}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e6e6e6;--mut:#9198a1;--line:#30363d;--panel:#1e1e1e;--acc:#4493f8;--err:#ff7b72}}
+*{box-sizing:border-box}body{margin:0;font:13px system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100vh;display:flex}
+aside{width:230px;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:8px;flex:none}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+select,button,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+select{width:100%;padding:4px;margin-bottom:8px}
+button{padding:4px 12px;cursor:pointer}button.run{background:var(--acc);border-color:var(--acc);color:#fff}
+.coll{padding:3px 6px;cursor:pointer;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.coll:hover{background:var(--line)}
+textarea{width:100%;height:130px;padding:8px;font:12px ui-monospace,monospace;resize:vertical;border-radius:0;border-width:0 0 1px}
+.bar{display:flex;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line)}.bar .sp{flex:1}
+.mut{color:var(--mut)}.err{color:var(--err);padding:8px;white-space:pre-wrap}
+details{padding:4px 8px;border-bottom:1px solid var(--line)}details pre{margin:4px 0;overflow:auto;font-size:12px}
+.res{flex:1;overflow:auto}table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:3px 8px;text-align:left;white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace;font-size:12px}
+th{position:sticky;top:0;background:var(--panel)}
+</style></head>
+<body>
+<aside><select id="db"></select><div id="colls"></div></aside>
+<main>
+  <textarea id="sql" spellcheck="false" placeholder="SELECT * FROM collection WHERE field = 'x' ORDER BY field LIMIT 100"></textarea>
+  <div class="bar"><button class="run" id="run">Run (Ctrl/⌘+Enter)</button><span class="mut" id="stat"></span><span class="sp"></span></div>
+  <details id="tr" hidden><summary class="mut">Translated MongoDB query</summary><pre id="trp"></pre></details>
+  <div class="res" id="res"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const bridge = window.dbxPlugin;
+let connectionId = null;
+const call = (m, p = {}) => bridge.invoke(m, { connectionId, ...p });
+const msg = e => (e && (e.message || (e.error && e.error.message))) || String(e);
+const showError = e => { const d = $('res'); d.textContent = ''; const x = document.createElement('div'); x.className = 'err'; x.textContent = msg(e); d.append(x); };
+
+function cell(v) {
+  if (v === null || v === undefined) return 'NULL';
+  return typeof v === 'object' ? JSON.stringify(v) : String(v);
+}
+function render(r) {
+  const d = $('res'); d.textContent = '';
+  const cols = r.columns.length ? r.columns : [...new Set(r.rows.flatMap(Object.keys))];
+  const t = document.createElement('table'), h = t.createTHead().insertRow();
+  cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; h.append(th); });
+  const b = t.createTBody();
+  r.rows.forEach(row => { const tr = b.insertRow(); cols.forEach(c => { const td = tr.insertCell(); td.textContent = cell(row[c]); td.title = td.textContent; }); });
+  d.append(t);
+  $('stat').textContent = r.rows.length + ' row(s)' + (r.truncated ? ' — capped at 1000, add LIMIT' : '');
+  $('trp').textContent = JSON.stringify(r.plan, null, 2); $('tr').hidden = false;
+}
+async function run() {
+  if (!$('sql').value.trim()) return;
+  $('stat').textContent = 'Running…';
+  try { render(await call('sql/execute', { sql: $('sql').value, database: $('db').value })); }
+  catch (e) { $('stat').textContent = ''; showError(e); }
+}
+async function loadCollections() {
+  const box = $('colls'); box.textContent = '';
+  try {
+    const r = await call('mongo/collections', { database: $('db').value });
+    r.collections.forEach(n => { const d = document.createElement('div'); d.className = 'coll'; d.textContent = n; d.title = n;
+      d.onclick = () => { $('sql').value = `SELECT * FROM ${/^\w+$/.test(n) ? n : '`' + n + '`'} LIMIT 100`; run(); }; box.append(d); });
+  } catch (e) { showError(e); }
+}
+async function init() {
+  const r = await call('mongo/databases');
+  const sel = $('db'); sel.textContent = '';
+  r.databases.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.append(o); });
+  if (r.current) sel.value = r.current;
+  sel.onchange = loadCollections; await loadCollections();
+}
+$('run').onclick = run;
+$('sql').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
+if (!bridge) showError('DBX Host Bridge unavailable');
+else {
+  const start = () => { connectionId = bridge.context && bridge.context.connectionId; if (connectionId) init().catch(showError); };
+  bridge.ready.then(start, showError); bridge.onContext && bridge.onContext(start);
+}
+</script></body></html>

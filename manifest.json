@@ -1,0 +1,72 @@
+{
+  "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
+  "manifest_version": 1,
+  "id": "io.local.mongo-sql",
+  "name": "Mongo SQL",
+  "version": "0.0.1",
+  "publisher": "local",
+  "description": "Write SQL against MongoDB connections; SQL is translated to find/aggregate.",
+  "engines": {
+    "dbx": ">=0.6.59",
+    "host_api": "1"
+  },
+  "permissions": [
+    "host.workbench",
+    "host.storage"
+  ],
+  "entrypoints": {
+    "backend": {
+      "executable": "bin/dbx-plugin-mongo-sql"
+    },
+    "ui": {
+      "root": "ui/dist",
+      "entry": "ui/dist/index.html"
+    }
+  },
+  "contributions": [
+    {
+      "type": "connection-provider",
+      "id": "io.local.mongo-sql.connection",
+      "label": "MongoDB (SQL)",
+      "database_type": "mongo-sql",
+      "description": "Query MongoDB with SQL. SQL is translated to find/aggregate.",
+      "fields": [
+        {
+          "key": "display_name",
+          "label": "Connection name",
+          "type": "text",
+          "default": "MongoDB (SQL)",
+          "binding": "name",
+          "required": true
+        },
+        {
+          "key": "uri",
+          "label": "Connection string",
+          "type": "password",
+          "binding": "secret",
+          "required": true,
+          "description": "mongodb:// or mongodb+srv:// URI. Stored as a secret."
+        },
+        {
+          "key": "database",
+          "label": "Default database",
+          "type": "text",
+          "binding": "config",
+          "description": "Optional. Overrides the database in the URI path."
+        }
+      ],
+      "workbench": "io.local.mongo-sql.workbench",
+      "capabilities": [
+        "test",
+        "connect",
+        "disconnect"
+      ]
+    },
+    {
+      "type": "workbench",
+      "id": "io.local.mongo-sql.workbench",
+      "label": "Mongo SQL",
+      "description": "SQL editor for MongoDB."
+    }
+  ]
+}
