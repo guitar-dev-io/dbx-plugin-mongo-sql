@@ -111,7 +111,7 @@ th .ty.oid{color:var(--c-oid)}th .ty.date{color:var(--c-date)}th .ty.num{color:v
 th .ar{margin-left:auto;color:var(--acc);font-size:9px;width:9px}
 th.num .h{flex-direction:row-reverse}th.num .ar{margin-left:0;margin-right:auto}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
-td.rn,th.rn{position:sticky;left:0;z-index:1;background:var(--bg2);color:var(--faint);text-align:right;min-width:48px;cursor:default;font-size:11px;box-shadow:inset -1px 0 0 var(--line2);border-right:0}
+td.rn,th.rn{position:sticky;left:0;z-index:1;background:var(--bg2);color:var(--faint);text-align:right;min-width:48px;font-size:11px;box-shadow:inset -1px 0 0 var(--line2);border-right:0}
 th.rn{z-index:3}
 tbody tr{cursor:pointer}
 tbody tr:nth-child(even) td{background:var(--stripe)}
@@ -125,7 +125,7 @@ pre.json{margin:0;padding:14px 16px;font:12px/1.6 var(--mono);white-space:pre-wr
 .j-k{color:var(--c-key)}.j-s{color:var(--c-date)}.j-n{color:var(--c-num)}.j-b{color:var(--c-oid)}.j-z{color:var(--faint)}
 
 /* detail drawer */
-#detail{width:440px;max-width:50%;flex:none;border-left:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;min-height:0;box-shadow:-8px 0 24px rgba(0,0,0,.08)}
+#detail{width:clamp(440px,42%,720px);max-width:60%;flex:none;border-left:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;min-height:0;box-shadow:-8px 0 24px rgba(0,0,0,.08)}
 .dhead{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
 .dhead .t{display:flex;flex-direction:column;min-width:0}
 .dhead .t b{font-size:13px}
@@ -220,6 +220,36 @@ button.danger.arm{background:var(--err);color:#fff;border-color:var(--err)}
 .dfoot .msg.ok{color:var(--mut)}
 button.acc{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
 button.acc:hover:not(:disabled){filter:brightness(1.08);background:var(--acc)}
+a.lnk{color:var(--acc);text-decoration:none;cursor:pointer}
+a.lnk:hover{text-decoration:underline}
+a.lnk.ext{font-size:11px;margin-left:2px}
+td.has-link{display:table-cell}
+td.has-link a.lnk{vertical-align:middle}
+img.cellimg{height:18px;width:18px;object-fit:cover;border-radius:3px;margin-right:6px;vertical-align:middle;border:1px solid var(--line2);cursor:pointer;background:var(--bg3)}
+#hcard.imgcard{min-width:0;padding:8px}
+#hcard img.bigimg{display:block;max-width:360px;max-height:280px;border-radius:6px;background:var(--bg3)}
+#hcard .imgurl{margin-top:6px;color:var(--faint);font:11px var(--mono);word-break:break-all}
+.imgrow{display:inline-block;vertical-align:top;margin:4px 0 2px}
+img.docimg{max-width:260px;max-height:180px;border-radius:6px;border:1px solid var(--line2);cursor:pointer;background:var(--bg3)}
+.shell .shbar{display:flex;align-items:center;gap:8px;padding:8px 12px 0;font-size:12px}
+.shell .shbar .mut{color:var(--mut)}
+.j-c{color:var(--faint);font-style:italic}
+.imgfail{color:var(--faint);font:italic 11px system-ui}
+/* sticky # column must stay opaque on striped, hovered and selected rows */
+tbody tr td.rn{background:var(--bg2)}
+tbody tr:nth-child(even) td.rn{background:linear-gradient(var(--stripe),var(--stripe)),var(--bg2)}
+tbody tr:hover td.rn{background:linear-gradient(var(--hover),var(--hover)),var(--bg2)}
+tbody tr.sel td.rn{background:linear-gradient(var(--sel),var(--sel)),var(--bg2)}
+td.rn{cursor:pointer}td.rn:hover{color:var(--acc)}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:24px}
+.mbox{display:flex;flex-direction:column;width:min(720px,100%);height:min(560px,100%);background:var(--bg);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.mhead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12.5px}
+.mhead .mut{color:var(--mut);font-size:11.5px}
+.mhead select{font:inherit;padding:3px 6px}
+.mbox textarea{flex:1;width:100%;border:0;resize:none;outline:none;padding:12px 16px;font:12px/1.6 var(--mono);background:var(--bg);color:var(--fg);tab-size:2}
+.mbox textarea:disabled{opacity:.4}
+.mbox .hint{padding:6px 14px;font-size:11.5px;color:var(--mut);border-top:1px solid var(--line);background:var(--bg2)}
+
 </style></head>
 <body>
 <aside>
@@ -262,6 +292,7 @@ button.acc:hover:not(:disabled){filter:brightness(1.08);background:var(--acc)}
       <button data-t="table">Table</button>
       <button data-t="json">JSON</button>
       <button data-t="query">MongoDB query</button>
+      <button data-t="plan" title="The translated plan as JSON">Plan</button>
     </div>
     <label class="input" id="rfilterBox"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="rfilter" placeholder="Filter rows" spellcheck="false"></label>
     <span class="rinfo" id="rinfo"></span>
@@ -291,6 +322,7 @@ button.acc:hover:not(:disabled){filter:brightness(1.08);background:var(--acc)}
 </main>
 <div id="toast"></div>
 <script>
+/* ===== 00-core.js ===== */
 const $ = id => document.getElementById(id);
 const bridge = window.dbxPlugin;
 let connectionId = null;
@@ -303,6 +335,8 @@ const store = {
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const S = { cols: [], rows: [], view: [], sort: null, filter: '', tab: 'table', plan: null, sel: -1, running: false, allColls: [] };
 
+
+/* ===== 10-format.js ===== */
 /* ---------- value formatting (Mongo Extended JSON -> display) ---------- */
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 function fmtDate(d) {
@@ -388,6 +422,8 @@ function hl(obj) {
       : bool ? `<span class="j-b">${m}</span>` : m === 'null' ? `<span class="j-z">${m}</span>` : `<span class="j-n">${m}</span>`);
 }
 
+
+/* ===== 20-utils.js ===== */
 /* ---------- utilities ---------- */
 let toastT;
 function toast(t, err) { const x = $('toast'); x.textContent = t; x.classList.toggle('err', !!err); x.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove('on'), err ? 5000 : 1400); }
@@ -398,6 +434,53 @@ async function copy(text, label = 'Copied') {
 }
 const nf = n => n.toLocaleString();
 
+
+/* ---------- links and images ---------- */
+const URL_RE = /^https?:\/\/[^\s"<>]+$/i;
+const IMG_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico)(\?|#|$)/i;
+const IMG_KEY = /(image|img|photo|picture|avatar|logo|icon|thumb|banner)/i;
+const isUrl = s => typeof s === 'string' && s.length < 2048 && URL_RE.test(s);
+// An image when the path has an image extension, or the column name says so (a failed load just drops the preview).
+const isImageUrl = (s, key) => isUrl(s) && (IMG_EXT.test(s) || (!!key && IMG_KEY.test(key)));
+// Open outside the plugin frame: the host's bridge when it offers one, otherwise a new browser tab.
+function openUrl(url) {
+  try {
+    if (bridge && typeof bridge.openExternal === 'function') { bridge.openExternal(url); return; }
+    if (bridge && typeof bridge.openUrl === 'function') { bridge.openUrl(url); return; }
+  } catch {}
+  if (!window.open(url, '_blank', 'noopener,noreferrer')) copy(url, 'Popup blocked, link copied');
+}
+function linkEl(url, text) {
+  const a = el('a', 'lnk', text || url); a.href = url; a.title = 'Open ' + url; a.dataset.open = url; a.rel = 'noopener noreferrer'; a.target = '_blank';
+  return a;
+}
+function thumbEl(url, cls = 'thumb') {
+  const i = el('img', cls); i.src = url; i.loading = 'lazy'; i.alt = ''; i.referrerPolicy = 'no-referrer'; i.dataset.open = url;
+  return i;
+}
+// One handler for every link and image in the plugin: open outside, never navigate this frame.
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-open]'); if (!a) return;
+  e.preventDefault(); e.stopPropagation(); openUrl(a.dataset.open);
+}, true);
+
+// The plugin frame may refuse to load remote images. On the first failure the backend downloads the
+// image and hands it back as a data: URL; if that fails too the preview is dropped.
+const IMG_CACHE = new Map();
+const imgData = url => { if (!IMG_CACHE.has(url)) IMG_CACHE.set(url, call('image/fetch', { url }).then(r => r.dataUrl)); return IMG_CACHE.get(url); };
+document.addEventListener('error', async e => {
+  const i = e.target;
+  if (!(i instanceof HTMLImageElement) || !/\b(cellimg|bigimg|docimg)\b/.test(i.className)) return;
+  const giveUp = () => {
+    if (i.classList.contains('cellimg')) { i.remove(); return; }
+    const n = el('span', 'imgfail', 'Preview unavailable'); i.replaceWith(n);
+  };
+  if (i.dataset.fb) { giveUp(); return; }
+  i.dataset.fb = '1';
+  try { i.src = await imgData(i.dataset.open || i.getAttribute('data-src') || i.src); } catch { IMG_CACHE.delete(i.dataset.open); giveUp(); }
+}, true);
+
+/* ===== 30-results.js ===== */
 /* ---------- results ---------- */
 const ICON = {
   play: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13.5 6l-3 12"/></svg>',
@@ -487,13 +570,14 @@ function renderTab() {
   document.querySelectorAll('#tabs button').forEach(t => t.classList.toggle('on', t.dataset.t === S.tab));
   if (!S.plan) return;
   $('rbar').hidden = false;
-  const tableish = S.tab !== 'query' && !S.write;
+  const tableish = S.tab !== 'query' && S.tab !== 'plan' && !S.write;
   ['rfilterBox', 'rinfo', 'cpjson', 'cpcsv', 'dispbtn'].forEach(id => { $(id).style.visibility = tableish ? '' : 'hidden'; });
   $('insbtn').hidden = !(tableish && canInsert());
-  if (S.write && S.tab !== 'query') renderWrite();
+  if (S.write && S.tab !== 'query' && S.tab !== 'plan') renderWrite();
   else if (S.tab === 'table') renderTable();
   else if (S.tab === 'json') renderCode(S.view.map(r => plain(r.row)));
-  else renderCode(S.plan);
+  else if (S.tab === 'plan') renderCode(S.plan);
+  else renderShell(S.plan);
 }
 function renderCode(obj) { const d = $('res'); d.textContent = ''; const p = el('pre', 'json'); p.innerHTML = hl(obj); d.append(p); }
 function renderTable() {
@@ -523,7 +607,13 @@ function renderTable() {
     r.cells.forEach((c, j) => {
       const td = el('td', 'v-' + c.k + (S.numCols[j] ? ' num' : '') + (c.d ? ' has-card' : '') + (edCols[j] && c.k !== 'bin' ? ' ed' : ''), c.k === 'miss' ? '—' : disp(c));
       if (c.k === 'oid' && DISP.oid === 'both') td.append(el('span', 'sub', fmtMode(c.d)));
-      if (!c.d) td.title = c.title || c.t;
+      if (c.k === 'str' && isUrl(c.t)) {
+        const img = isImageUrl(c.t, S.cols[j]);
+        td.textContent = ''; td.classList.add('has-link');
+        if (img) { td.classList.add('has-card'); td.append(thumbEl(c.t, 'cellimg')); }
+        td.append(linkEl(c.t));
+      }
+      if (!c.d && !td.classList.contains('has-link')) td.title = c.title || c.t;
       tr.append(td);
     });
     frag.append(tr);
@@ -531,7 +621,8 @@ function renderTable() {
   b.append(frag); d.append(t);
 }
 $('res').addEventListener('click', e => {
-  const tr = e.target.closest('tbody tr'); if (!tr || e.target.closest('td.editing')) return;
+  // The document panel opens from the row number only, so clicking cells doesn't cover the table.
+  const tr = e.target.closest('tbody tr'); if (!tr || !e.target.closest('td.rn')) return;
   if (S.editing) { toast('Save or cancel the document being edited first'); return; }
   openDetail(+tr.dataset.i);
 });
@@ -539,8 +630,16 @@ $('res').addEventListener('click', e => {
 let hcT = null;
 function showCard(td) {
   const r = S.rows[+td.parentNode.dataset.i], c = r && r.cells[td.cellIndex - 1];
-  if (!c || !c.d) return;
+  if (!c) return;
   const h = $('hcard'); h.textContent = '';
+  if (!c.d) {
+    if (!(c.k === 'str' && isImageUrl(c.t, S.cols[td.cellIndex - 1]))) return;
+    const im = thumbEl(c.t, 'bigimg'); im.dataset.open = c.t; im.style.pointerEvents = 'none';
+    h.classList.add('imgcard'); h.append(im, el('div', 'imgurl', clip(c.t, 120))); h.hidden = false;
+    im.onload = () => placeCard(td, h);
+    placeCard(td, h); return;
+  }
+  h.classList.remove('imgcard');
   const head = el('div', 'hh'), dl = el('dl');
   const add = (k, v, mut) => { dl.append(el('dt', null, k), el('dd', mut ? 'mut' : null, v)); };
   if (c.k === 'oid') {
@@ -558,9 +657,12 @@ function showCard(td) {
   }
   if (TZ) add('Time zone', TZ + ' (UTC' + tzOffset(c.d) + ')', true);
   h.append(head, dl); h.hidden = false;
+  placeCard(td, h);
+}
+function placeCard(td, h) {
   const b = td.getBoundingClientRect(), w = h.offsetWidth, hh = h.offsetHeight;
   h.style.left = Math.max(8, Math.min(b.left, innerWidth - w - 8)) + 'px';
-  h.style.top = (b.bottom + 6 + hh > innerHeight ? b.top - hh - 6 : b.bottom + 6) + 'px';
+  h.style.top = (b.bottom + 6 + hh > innerHeight ? Math.max(8, b.top - hh - 6) : b.bottom + 6) + 'px';
 }
 function hideCard() { clearTimeout(hcT); $('hcard').hidden = true; }
 $('res').addEventListener('mouseover', e => {
@@ -599,6 +701,8 @@ $('dispbtn').onclick = e => {
 document.addEventListener('click', e => { if (!e.target.closest('#disp')) $('disp').hidden = true; });
 $('res').addEventListener('dblclick', e => {
   const td = e.target.closest('tbody td'); if (!td || td.classList.contains('rn') || td.classList.contains('editing')) return;
+  // Objects/arrays (and any editable cell with Alt held) open the value dialog, which also changes the data type.
+  if (td.classList.contains('ed') && (td.classList.contains('v-json') || e.altKey)) { hideCard(); openValueDialog(td); return; }
   if (td.classList.contains('ed')) { hideCard(); startEdit(td); return; }
   const r = S.rows[+td.parentNode.dataset.i], c = r.cells[td.cellIndex - 1];
   copy(typeof c.p === 'object' && c.p !== null ? JSON.stringify(c.p) : c.t, 'Cell copied');
@@ -623,7 +727,7 @@ function openDetail(i) {
 // Document view in mongosh style: ObjectId("…"), ISODate("…"), with local-time notes. Click a value to copy it.
 // Joins entries with commas placed before any trailing // note.
 const list = items => items.map((x, i) => i === items.length - 1 ? x : x.replace(/( <span class="ann">[^<]*<\/span>)$|$/, ',$1')).join('\n');
-function docHtml(v, ind = '') {
+function docHtml(v, ind = '', key = '') {
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cv = (cls, text, copyVal) => `<span class="cv ${cls}" data-copy="${esc(copyVal)}" title="Click to copy">${esc(text)}</span>`;
   const ann = t => ` <span class="ann">// ${esc(t)}</span>`;
@@ -631,7 +735,7 @@ function docHtml(v, ind = '') {
   if (Array.isArray(v)) {
     if (!v.length) return '[]';
     const inner = ind + '  ';
-    return '[\n' + list(v.map(x => inner + docHtml(x, inner))) + '\n' + ind + ']';
+    return '[\n' + list(v.map(x => inner + docHtml(x, inner, key))) + '\n' + ind + ']';
   }
   if (typeof v === 'object') {
     const ks = Object.keys(v);
@@ -643,10 +747,15 @@ function docHtml(v, ind = '') {
     }
     if (!ks.length) return '{}';
     const inner = ind + '  ';
-    return '{\n' + list(ks.map(k => `${inner}<span class="j-k">${esc(JSON.stringify(k))}</span>: ${docHtml(v[k], inner)}`)) + '\n' + ind + '}';
+    return '{\n' + list(ks.map(k => `${inner}<span class="j-k">${esc(JSON.stringify(k))}</span>: ${docHtml(v[k], inner, k)}`)) + '\n' + ind + '}';
   }
   if (typeof v === 'string') {
     const c = norm(v);
+    if (isUrl(v)) {
+      const u = esc(v);
+      return cv('j-s', JSON.stringify(v), v) + ` <a class="lnk ext" href="${u}" data-open="${u}" target="_blank" rel="noopener noreferrer" title="Open in browser">↗</a>` +
+        (isImageUrl(v, key) ? `<span class="imgrow"><img class="docimg" src="${u}" data-open="${u}" loading="lazy" referrerpolicy="no-referrer" alt=""></span>` : '');
+    }
     return cv('j-s', JSON.stringify(v), v) + (c.d ? ann(`${fmtLocal(c.d)} · ${fmtRel(c.d)}`) : '');
   }
   if (typeof v === 'boolean') return cv('j-b', String(v), String(v));
@@ -675,6 +784,82 @@ $('cpcsv').onclick = () => {
 let ft; $('rfilter').oninput = e => { clearTimeout(ft); ft = setTimeout(() => { S.filter = e.target.value; applyView(); }, 120); };
 $('tabs').onclick = e => { const t = e.target.closest('button'); if (t) { S.tab = t.dataset.t; store.set('tab', S.tab); renderTab(); } };
 
+
+/* ===== 35-shell.js ===== */
+/* ---------- plan -> mongosh command ---------- */
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+// Extended JSON value -> mongosh source. Short values stay on one line.
+function shVal(v, ind = '') {
+  if (v === null || v === undefined) return 'null';
+  if (typeof v === 'string') return JSON.stringify(v);
+  if (typeof v !== 'object') return String(v);
+  if (Array.isArray(v)) {
+    if (!v.length) return '[]';
+    const items = v.map(x => shVal(x, ind + '  ')), flat = '[' + items.join(', ') + ']';
+    return flat.length <= 76 && !flat.includes('\n') ? flat : '[\n' + items.map(x => ind + '  ' + x).join(',\n') + '\n' + ind + ']';
+  }
+  const ks = Object.keys(v);
+  if (ks.length === 1 || (ks.length && ks[0][0] === '$')) {
+    if ('$oid' in v) return `ObjectId("${v.$oid}")`;
+    if ('$date' in v) { const d = new Date(typeof v.$date === 'object' ? Number(v.$date.$numberLong) : v.$date); return isNaN(d) ? JSON.stringify(v.$date) : `ISODate("${d.toISOString()}")`; }
+    if ('$numberLong' in v) return `NumberLong("${v.$numberLong}")`;
+    if ('$numberInt' in v) return `NumberInt(${v.$numberInt})`;
+    if ('$numberDouble' in v) return String(v.$numberDouble);
+    if ('$numberDecimal' in v) return `NumberDecimal("${v.$numberDecimal}")`;
+    if ('$uuid' in v) return `UUID("${v.$uuid}")`;
+    if ('$binary' in v) return v.$binary.subType === '04' ? `UUID("${uuid(v.$binary.base64)}")` : `BinData(${parseInt(v.$binary.subType, 16)}, "${v.$binary.base64}")`;
+    if ('$regularExpression' in v) return `/${v.$regularExpression.pattern}/${v.$regularExpression.options}`;
+    if ('$timestamp' in v) return `Timestamp(${v.$timestamp.t}, ${v.$timestamp.i})`;
+    if ('$minKey' in v) return 'MinKey()';
+    if ('$maxKey' in v) return 'MaxKey()';
+  }
+  if (!ks.length) return '{}';
+  const items = ks.map(k => (IDENT.test(k) ? k : JSON.stringify(k)) + ': ' + shVal(v[k], ind + '  ')), flat = '{ ' + items.join(', ') + ' }';
+  return flat.length <= 76 && !flat.includes('\n') ? flat : '{\n' + items.map(x => ind + '  ' + x).join(',\n') + '\n' + ind + '}';
+}
+function shCommand(p) {
+  const db = p.database ? `db.getSiblingDB(${JSON.stringify(p.database)})` : 'db';
+  const coll = IDENT.test(p.collection) ? `${db}.${p.collection}` : `${db}.getCollection(${JSON.stringify(p.collection)})`;
+  const one = p.multi === false;
+  switch (p.kind) {
+    case 'find': {
+      let s = `${coll}.find(${shVal(p.filter || {})}${p.projection ? ', ' + shVal(p.projection) : ''})`;
+      if (p.sort) s += `\n  .sort(${shVal(p.sort, '  ')})`;
+      if (p.skip) s += `\n  .skip(${p.skip})`;
+      if (p.limit) s += `\n  .limit(${p.limit})`;
+      return s;
+    }
+    case 'aggregate': return `${coll}.aggregate(${shVal(p.pipeline || [], '')})`;
+    case 'insert': return p.documents.length === 1 ? `${coll}.insertOne(${shVal(p.documents[0])})` : `${coll}.insertMany(${shVal(p.documents)})`;
+    case 'update': return `${coll}.${one ? 'updateOne' : 'updateMany'}(\n  ${shVal(p.filter || {}, '  ')},\n  ${shVal(p.update, '  ')}\n)`;
+    case 'delete': return `${coll}.${one ? 'deleteOne' : 'deleteMany'}(${shVal(p.filter || {})})`;
+    default: return `// unsupported: ${p.kind}`;
+  }
+}
+function shellText(p) {
+  const parts = [];
+  (p.subqueries || []).forEach((q, i) => parts.push(`// subquery ${i + 1}: runs first, its values feed the main query\n` + shellText(q)));
+  parts.push(shCommand(p));
+  return parts.join('\n\n');
+}
+function shHtml(text) {
+  const esc = x => x.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  return esc(text).replace(/(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")(\s*:)?|\b(ObjectId|ISODate|NumberLong|NumberInt|NumberDecimal|UUID|BinData|Timestamp|MinKey|MaxKey)\b|\b(db)\b|(-?\b\d+(?:\.\d+)?\b)|\b(true|false|null)\b|(?<=[{,]\s*)([A-Za-z_$][\w$]*)(?=\s*:)/g,
+    (m, cm, str, colon, fn, dbw, num, kw, key) =>
+      cm ? `<span class="j-c">${cm}</span>` : str ? (colon ? `<span class="j-k">${str}</span>${colon}` : `<span class="j-s">${str}</span>`) :
+      fn ? `<span class="j-o">${fn}</span>` : dbw ? `<span class="j-k">${dbw}</span>` : num ? `<span class="j-n">${num}</span>` :
+      kw ? `<span class="j-b">${kw}</span>` : `<span class="j-k">${key}</span>`);
+}
+function renderShell(plan) {
+  const d = $('res'); d.textContent = '';
+  const text = shellText(plan), wrap = el('div', 'shell'), bar = el('div', 'shbar');
+  const b = el('button', 'ghost', 'Copy command'); b.onclick = () => copy(text, 'Command copied');
+  bar.append(el('span', 'mut', 'Run in mongosh or Compass'), el('span', 'sp'), b);
+  const pre = el('pre', 'json'); pre.innerHTML = shHtml(text);
+  wrap.append(bar, pre); d.append(wrap);
+}
+
+/* ===== 40-editing.js ===== */
 /* ---------- editing documents ---------- */
 // Rows are editable when they come from one collection by find (SELECT … FROM coll WHERE …),
 // which the backend returns with each row's _id. Edits address documents by _id.
@@ -824,6 +1009,81 @@ $('ddel').onclick = async () => {
   } catch (e) { toast(msg(e), true); }
 };
 
+
+/* ===== 45-value-dialog.js ===== */
+/* ---------- value dialog: edit one field as JSON, and change its data type ---------- */
+const VTYPES = [
+  ['auto', 'Keep stored type'], ['json', 'Object / Array (JSON)'], ['string', 'String'], ['int32', 'Int32'], ['int64', 'Int64 (Long)'],
+  ['double', 'Double'], ['decimal', 'Decimal128'], ['bool', 'Boolean'], ['date', 'Date'], ['oid', 'ObjectId'], ['null', 'Null'],
+];
+const KIND_TYPE = { str: 'string', num: 'auto', true: 'bool', false: 'bool', date: 'date', oid: 'oid', null: 'null', miss: 'null', json: 'json' };
+// The text typed for a type, as Extended JSON for the backend (which stores it as that BSON type).
+function typedValue(type, c, text) {
+  const t = text.trim();
+  const whole = /^-?\d+$/;
+  switch (type) {
+    case 'auto': return editValue(c, text);
+    case 'json': JSON.parse(t); return t;
+    case 'string': return JSON.stringify(text);
+    case 'int32': if (!whole.test(t) || Math.abs(+t) > 2147483647) throw new Error('Not an Int32 (whole number within ±2147483647)'); return JSON.stringify({ $numberInt: t });
+    case 'int64': if (!whole.test(t)) throw new Error('Not a whole number'); return JSON.stringify({ $numberLong: t });
+    case 'double': if (t === '' || !isFinite(+t)) throw new Error('Not a number'); return JSON.stringify({ $numberDouble: String(+t) });
+    case 'decimal': if (!/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(t)) throw new Error('Not a decimal number'); return JSON.stringify({ $numberDecimal: t });
+    case 'bool': if (t !== 'true' && t !== 'false') throw new Error('Type true or false'); return t;
+    case 'date': { const d = parseWhen(t); if (!d) throw new Error('Not a date: use 2024-03-01 17:00:00 (local) or an ISO time with Z'); return JSON.stringify({ $date: d.toISOString() }); }
+    case 'oid': if (!/^[0-9a-fA-F]{24}$/.test(t)) throw new Error('An ObjectId is 24 hex characters'); return JSON.stringify({ $oid: t });
+    case 'null': return 'null';
+  }
+}
+function openValueDialog(td) {
+  if (S.editing || document.getElementById('vdlg')) return;
+  const i = +td.parentNode.dataset.i, j = td.cellIndex - 1, r = S.rows[i], c = r.cells[j], col = S.cols[j];
+  const raw = r.row[col];
+  const init = c.k === 'json' ? JSON.stringify(raw, null, 2) : editText(c, raw);
+  const back = el('div', 'modal'), box = el('div', 'mbox'), head = el('div', 'mhead');
+  back.id = 'vdlg';
+  const title = el('b', null, col), sub = el('span', 'mut', `Document ${i + 1} · ${S.plan.collection}`);
+  const sel = el('select'); VTYPES.forEach(([v, l]) => { const o = el('option', null, l); o.value = v; sel.append(o); });
+  sel.value = KIND_TYPE[c.k] || 'auto'; sel.title = 'Data type to store';
+  head.append(title, sub, el('span', 'sp'), el('span', 'mut', 'Type'), sel);
+  const ta = el('textarea'); ta.value = init; ta.spellcheck = false;
+  const hint = el('div', 'hint'), foot = el('div', 'dfoot'), m = el('span', 'msg');
+  const cancel = el('button', 'ghost', 'Cancel'), save = el('button', 'acc', 'Save');
+  foot.append(m, cancel, save); box.append(head, ta, hint, foot); back.append(box); document.body.append(back);
+  const hints = {
+    auto: 'Keeps the type already stored (numbers stay numbers, dates stay dates).', json: 'Extended JSON, e.g. {"at": {"$date": "2024-03-01T00:00:00Z"}, "n": {"$numberLong": "5"}}.',
+    string: 'Stored exactly as typed.', bool: 'true or false.', date: 'Local time (2024-03-01 17:00:00) or ISO with Z.', oid: '24 hex characters.', null: 'Stores null.',
+  };
+  const sync = () => { ta.disabled = sel.value === 'null'; hint.textContent = (hints[sel.value] || 'Stored as ' + sel.options[sel.selectedIndex].text + '.') + '  ⌘↵ to save, Esc to cancel.'; };
+  let prev = sel.value;
+  sel.onchange = () => {
+    // carry the text across where it has an obvious meaning
+    if (sel.value === 'bool') ta.value = /^(false|0|)$/i.test(ta.value.trim()) ? 'false' : 'true';
+    else if (sel.value === 'json' && prev !== 'json' && ta.value.trim() && !/^[\[{]/.test(ta.value.trim())) { try { JSON.parse(ta.value); } catch { ta.value = JSON.stringify(ta.value); } }
+    else if (prev === 'json' && sel.value !== 'json') { try { const v = JSON.parse(ta.value); if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') ta.value = String(v); } catch {} }
+    prev = sel.value; m.textContent = ''; sync();
+  };
+  const close = () => back.remove();
+  const submit = async () => {
+    let value;
+    try { value = typedValue(sel.value, c, ta.value); } catch (e) { m.className = 'msg'; m.textContent = msg(e); return; }
+    save.disabled = true; m.className = 'msg ok'; m.textContent = 'Saving…';
+    try {
+      const res = await call('doc/set', { ...target(), id: S.ids[i], path: col, value, keepType: sel.value === 'auto' });
+      close(); replaceRow(i, res.doc); toast(`Saved ${col}`); if (S.sel === i) openDetail(i);
+    } catch (e) { m.className = 'msg'; m.textContent = 'Not saved: ' + msg(e); m.title = msg(e); save.disabled = false; }
+  };
+  cancel.onclick = close; save.onclick = submit;
+  back.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'Enter' || e.key.toLowerCase() === 's')) { e.preventDefault(); submit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'Tab' && e.target === ta) { e.preventDefault(); document.execCommand('insertText', false, '  '); }
+  });
+  sync(); ta.focus();
+}
+
+/* ===== 50-editor.js ===== */
 /* ---------- editor ---------- */
 const sqlEl = $('sql');
 const SQL_KW = new Set('select from where and or not in is like ilike regexp between order group by asc desc limit offset as distinct having join inner left right outer on union all case when then else end exists insert into values update set delete top cross using fetch next rows only'.split(' '));
@@ -915,6 +1175,8 @@ function currentSql() {
   return s.trim().replace(/;\s*$/, '');
 }
 
+
+/* ===== 60-autocomplete.js ===== */
 /* ---------- autocomplete ---------- */
 // Identifiers as the backend's MySQL-grammar parser reads them: odd names and keywords go in
 // backticks, and a backtick inside the name is doubled, so no character is lost.
@@ -1072,6 +1334,8 @@ function acAccept(i) {
 }
 function acClose() { AC.open = false; AC.force = false; $('ac').hidden = true; }
 
+
+/* ===== 70-history-splitter.js ===== */
 /* ---------- history ---------- */
 function pushHistory(q) { const h = store.get('history', []).filter(x => x !== q); h.unshift(q); store.set('history', h.slice(0, 40)); }
 $('histbtn').onclick = e => {
@@ -1100,6 +1364,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('hist').
   };
 })();
 
+
+/* ===== 80-run.js ===== */
 /* ---------- run ---------- */
 async function run() {
   const q = currentSql();
@@ -1120,6 +1386,8 @@ async function run() {
 }
 $('run').onclick = run;
 
+
+/* ===== 90-sidebar-init.js ===== */
 /* ---------- sidebar ---------- */
 const collIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>';
 let active = null;
@@ -1174,4 +1442,5 @@ else {
   const start = () => { connectionId = bridge.context && bridge.context.connectionId; if (connectionId) init().catch(showError); };
   bridge.ready.then(start, showError); bridge.onContext && bridge.onContext(start);
 }
+
 </script></body></html>
