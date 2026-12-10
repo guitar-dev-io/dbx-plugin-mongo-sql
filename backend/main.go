@@ -168,6 +168,18 @@ func (p *plugin) Handle(_ dbx.RequestContext, method string, raw json.RawMessage
 			return nil, fail(err)
 		}
 		return res, nil
+	case "doc/get", "doc/set", "doc/replace", "doc/insert", "doc/delete":
+		c, perr := p.get(v)
+		if perr != nil {
+			return nil, perr
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), queryTimeout)
+		defer cancel()
+		doc, err := p.editDoc(ctx, c, method, v)
+		if err != nil {
+			return nil, fail(err)
+		}
+		return map[string]any{"doc": doc}, nil
 	case "mongo/databases":
 		c, perr := p.get(v)
 		if perr != nil {
@@ -196,9 +208,46 @@ func (p *plugin) Handle(_ dbx.RequestContext, method string, raw json.RawMessage
 	return nil, dbx.MethodNotFound(method)
 }
 
+// editDoc runs a grid edit. Values travel as Extended JSON: "id" as a JSON value,
+// "value" and "doc" as JSON text.
+func (p *plugin) editDoc(ctx context.Context, c *mongoexec.Conn, method string, v map[string]any) (map[string]any, error) {
+	db, coll := text(v["database"]), text(v["collection"])
+	var id any
+	if method != "doc/insert" {
+		raw, err := json.Marshal(v["id"])
+		if err != nil || v["id"] == nil {
+			return nil, errors.New("missing document _id")
+		}
+		if id, err = mongoexec.ParseExt(string(raw)); err != nil {
+			return nil, err
+		}
+	}
+	switch method {
+	case "doc/get":
+		return c.GetDoc(ctx, db, coll, id)
+	case "doc/set":
+		val, err := mongoexec.ParseExt(text(v["value"]))
+		if err != nil {
+			return nil, err
+		}
+		keep, _ := v["keepType"].(bool)
+		return c.SetField(ctx, db, coll, id, text(v["path"]), val, keep)
+	case "doc/delete":
+		return nil, c.DeleteDoc(ctx, db, coll, id)
+	}
+	doc, err := mongoexec.ParseExtDoc(text(v["doc"]))
+	if err != nil {
+		return nil, err
+	}
+	if method == "doc/insert" {
+		return c.InsertDoc(ctx, db, coll, doc)
+	}
+	return c.ReplaceDoc(ctx, db, coll, id, doc)
+}
+
 func main() {
 	p := &plugin{conns: map[string]*mongoexec.Conn{}}
-	srv := dbx.NewServer(dbx.Metadata{ID: "io.local.mongo-sql", Version: "0.0.1", Capabilities: []string{"connections"}}, p)
+	srv := dbx.NewServer(dbx.Metadata{ID: "io.local.mongo-sql", Version: "0.0.6", Capabilities: []string{"connections"}}, p)
 	if err := srv.Serve(); err != nil {
 		log.Fatal(err)
 	}

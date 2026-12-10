@@ -2,78 +2,1174 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mongo SQL</title>
 <style>
-:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d0d7de;--panel:#f6f8fa;--acc:#0969da;--err:#cf222e}
-@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e6e6e6;--mut:#9198a1;--line:#30363d;--panel:#1e1e1e;--acc:#4493f8;--err:#ff7b72}}
-*{box-sizing:border-box}body{margin:0;font:13px system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100vh;display:flex}
-aside{width:230px;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:8px;flex:none}
-main{flex:1;display:flex;flex-direction:column;min-width:0}
-select,button,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px}
-select{width:100%;padding:4px;margin-bottom:8px}
-button{padding:4px 12px;cursor:pointer}button.run{background:var(--acc);border-color:var(--acc);color:#fff}
-.coll{padding:3px 6px;cursor:pointer;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.coll:hover{background:var(--line)}
-textarea{width:100%;height:130px;padding:8px;font:12px ui-monospace,monospace;resize:vertical;border-radius:0;border-width:0 0 1px}
-.bar{display:flex;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line)}.bar .sp{flex:1}
-.mut{color:var(--mut)}.err{color:var(--err);padding:8px;white-space:pre-wrap}
-details{padding:4px 8px;border-bottom:1px solid var(--line)}details pre{margin:4px 0;overflow:auto;font-size:12px}
-.res{flex:1;overflow:auto}table{border-collapse:collapse;width:100%}
-th,td{border-bottom:1px solid var(--line);padding:3px 8px;text-align:left;white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace;font-size:12px}
-th{position:sticky;top:0;background:var(--panel)}
+:root{
+  --bg:#ffffff;--bg2:#f7f8fa;--bg3:#eef0f3;--raise:#ffffff;--fg:#1f2328;--mut:#656d76;--faint:#9ea5ae;--line:#e5e7eb;--line2:#d5d9de;
+  --acc:#2f6feb;--acc-fg:#fff;--acc-soft:rgba(47,111,235,.1);--leaf:#13aa52;--err:#cf222e;--err-soft:rgba(207,34,46,.06);--warn:#9a6700;--warn-soft:rgba(212,167,44,.16);
+  --c-oid:#8250df;--c-date:#0a7d6c;--c-num:#0550ae;--c-true:#1a7f37;--c-false:#cf222e;--c-key:#953800;--c-json:#6e7781;--c-str:#0a3069;
+  --s-kw:#cf222e;--s-fn:#8250df;--s-str:#0a3069;--s-num:#0550ae;--s-com:#8c959f;--s-op:#6e7781;--s-id:#953800;
+  --hover:rgba(31,35,40,.045);--stripe:rgba(31,35,40,.018);--sel:rgba(47,111,235,.12);--shadow:0 10px 30px rgba(15,20,30,.14),0 1px 3px rgba(15,20,30,.08);
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--r:7px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#18191c;--bg2:#1e1f23;--bg3:#27292e;--raise:#232529;--fg:#e3e5e8;--mut:#9399a3;--faint:#5f656e;--line:#2b2d32;--line2:#383b42;
+  --acc:#4c8bf5;--acc-soft:rgba(76,139,245,.16);--leaf:#3fcf6e;--err:#ff7b72;--err-soft:rgba(255,123,114,.08);--warn:#e3b341;--warn-soft:rgba(227,179,65,.13);
+  --c-oid:#c4a2ff;--c-date:#56d4bc;--c-num:#79b8ff;--c-true:#5fd77a;--c-false:#ff8a80;--c-key:#ffa657;--c-json:#8b929c;--c-str:#e3e5e8;
+  --s-kw:#ff7b9c;--s-fn:#c4a2ff;--s-str:#a5d6ff;--s-num:#79b8ff;--s-com:#6a717b;--s-op:#8b929c;--s-id:#ffa657;
+  --hover:rgba(255,255,255,.035);--stripe:rgba(255,255,255,.014);--sel:rgba(76,139,245,.18);--shadow:0 12px 36px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.4);
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg);display:flex;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:var(--faint)}::-webkit-scrollbar-corner{background:transparent}
+svg{flex:none}
+button{background:var(--raise);border:1px solid var(--line2);border-radius:var(--r);padding:4px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+button:hover:not(:disabled){border-color:var(--faint)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.ghost{background:transparent;border-color:transparent;color:var(--mut)}
+button.ghost:hover:not(:disabled){background:var(--hover);color:var(--fg);border-color:transparent}
+button.icon{padding:5px;border-radius:6px}
+button.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-fg);font-weight:600;padding:5px 12px 5px 10px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+button.primary:hover:not(:disabled){filter:brightness(1.08);border-color:var(--acc)}
+kbd{font:500 10.5px var(--mono);padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.18)}
+.input{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line2);border-radius:var(--r);padding:0 8px;color:var(--faint);transition:border-color .12s,box-shadow .12s}
+.input:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.input input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:5px 0;color:var(--fg)}
+.input input::placeholder{color:var(--faint)}
+.sp{flex:1}
+.sep{width:1px;height:18px;background:var(--line2);flex:none}
+
+/* sidebar */
+aside{width:248px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--bg2);min-height:0}
+.brand{display:flex;align-items:center;gap:8px;padding:12px 12px 10px;font-weight:650;letter-spacing:.01em}
+.brand .logo{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(135deg,#13aa52,#0b7a3b);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.brand small{display:block;font-weight:400;color:var(--mut);font-size:11px;margin-top:1px}
+.side-sec{padding:0 10px 10px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;gap:6px;padding:0 2px}
+.count{font-weight:600;font-size:10.5px;letter-spacing:0;padding:0 6px;border-radius:999px;background:var(--bg3);color:var(--mut)}
+.selwrap{position:relative}
+.selwrap svg.db{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--leaf);pointer-events:none}
+.selwrap svg.chev{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+select{appearance:none;-webkit-appearance:none;width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:var(--r);padding:6px 28px 6px 30px;outline:none;font-weight:500;cursor:pointer}
+select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+#colls{flex:1;overflow:auto;padding:2px 6px 10px;border-top:1px solid var(--line)}
+.coll{display:flex;align-items:center;gap:8px;padding:5px 8px;margin-top:1px;border-radius:6px;cursor:pointer;color:var(--fg);position:relative}
+.coll svg{color:var(--faint)}
+.coll span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coll:hover{background:var(--hover)}
+.coll.active{background:var(--acc-soft);color:var(--acc);font-weight:550}
+.coll.active::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:3px;background:var(--acc)}
+.coll.active svg{color:var(--acc)}
+.coll mark{background:transparent;color:var(--acc);font-weight:700}
+.side-empty{padding:18px 10px;color:var(--mut);text-align:center;font-size:12px}
+.skel{height:22px;margin:6px 8px;border-radius:6px;background:linear-gradient(90deg,var(--bg3),var(--hover),var(--bg3));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+
+/* main */
+main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:8px;padding:7px 10px 7px 14px;border-bottom:1px solid var(--line);background:var(--bg);flex:none;position:relative;min-height:44px}
+.crumb{display:flex;align-items:center;gap:6px;min-width:0;color:var(--mut);font-size:12.5px}
+.crumb b{color:var(--fg);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb svg{color:var(--faint)}
+.crumb .db{color:var(--leaf)}
+.editor{display:flex;height:180px;min-height:70px;flex:none;background:var(--bg);position:relative}
+#gutter{flex:none;width:44px;padding:12px 10px 12px 0;text-align:right;font:12.5px/1.65 var(--mono);color:var(--faint);background:var(--bg);overflow:hidden;user-select:none;white-space:pre}
+.code{position:relative;flex:1;min-width:0}
+#hl,#sql{position:absolute;inset:0;margin:0;border:0;padding:12px 14px 12px 6px;font:12.5px/1.65 var(--mono);tab-size:2;white-space:pre;overflow:auto;letter-spacing:0}
+#hl{pointer-events:none;overflow:hidden;color:var(--fg)}
+#sql{outline:none;resize:none;background:transparent;color:transparent;caret-color:var(--fg);-webkit-text-fill-color:transparent}
+#sql::placeholder{color:var(--faint);-webkit-text-fill-color:var(--faint)}
+#sql::selection{background:var(--sel);-webkit-text-fill-color:transparent}
+.t-kw{color:var(--s-kw);font-weight:600}.t-fn{color:var(--s-fn)}.t-str{color:var(--s-str)}.t-num{color:var(--s-num)}.t-com{color:var(--s-com);font-style:italic}.t-op{color:var(--s-op)}.t-id{color:var(--s-id)}.t-lit{color:var(--s-num);font-weight:600}
+#split{height:7px;flex:none;cursor:row-resize;background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:relative}
+#split::after{content:"";position:absolute;left:50%;top:2px;width:36px;height:1px;margin-left:-18px;box-shadow:0 0 0 .5px var(--line2),0 2px 0 .5px var(--line2)}
+#split:hover,#split.drag{background:var(--acc-soft)}
+.rhead{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--bg);flex:none;min-height:42px}
+.seg{display:flex;padding:2px;border-radius:8px;background:var(--bg3);gap:2px}
+.seg button{background:transparent;border:0;border-radius:6px;color:var(--mut);padding:3px 10px;font-size:12px;font-weight:550}
+.seg button:hover:not(.on){color:var(--fg)}
+.seg button.on{background:var(--raise);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 1px var(--line)}
+#rfilterBox{width:220px}
+.rinfo{color:var(--mut);font-size:12px;white-space:nowrap}
+.spin{width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* results */
+.body{flex:1;display:flex;min-height:0;position:relative}
+.res{flex:1;overflow:auto;min-width:0;background:var(--bg)}
+table{border-collapse:separate;border-spacing:0;font:12px/1.5 var(--mono);min-width:100%}
+th,td{padding:5px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:left;white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+th{position:sticky;top:0;z-index:2;background:var(--bg2);font:600 12px/1.5 system-ui,-apple-system,sans-serif;cursor:pointer;user-select:none;padding:6px 12px;box-shadow:inset 0 -1px 0 var(--line2)}
+th:hover{background:var(--bg3)}
+th .h{display:flex;align-items:center;gap:6px}
+th .ty{font:600 9.5px/1 var(--mono);padding:3px 4px;border-radius:4px;background:var(--bg3);color:var(--mut);text-transform:lowercase;letter-spacing:.02em}
+th:hover .ty{background:var(--bg2)}
+th .ty.oid{color:var(--c-oid)}th .ty.date{color:var(--c-date)}th .ty.num{color:var(--c-num)}th .ty.bool{color:var(--c-true)}th .ty.json{color:var(--c-key)}
+th .ar{margin-left:auto;color:var(--acc);font-size:9px;width:9px}
+th.num .h{flex-direction:row-reverse}th.num .ar{margin-left:0;margin-right:auto}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.rn,th.rn{position:sticky;left:0;z-index:1;background:var(--bg2);color:var(--faint);text-align:right;min-width:48px;cursor:default;font-size:11px;box-shadow:inset -1px 0 0 var(--line2);border-right:0}
+th.rn{z-index:3}
+tbody tr{cursor:pointer}
+tbody tr:nth-child(even) td{background:var(--stripe)}
+tbody tr:hover td{background:var(--hover)}
+tbody tr.sel td{background:var(--sel)}
+tbody tr.sel td.rn{color:var(--acc);font-weight:700}
+.v-null,.v-miss{color:var(--faint);font-style:italic}
+.v-oid{color:var(--c-oid)}.v-date{color:var(--c-date)}.v-num{color:var(--c-num)}
+.v-true{color:var(--c-true)}.v-false{color:var(--c-false)}.v-json{color:var(--c-json)}.v-bin{color:var(--c-key)}
+pre.json{margin:0;padding:14px 16px;font:12px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word}
+.j-k{color:var(--c-key)}.j-s{color:var(--c-date)}.j-n{color:var(--c-num)}.j-b{color:var(--c-oid)}.j-z{color:var(--faint)}
+
+/* detail drawer */
+#detail{width:440px;max-width:50%;flex:none;border-left:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;min-height:0;box-shadow:-8px 0 24px rgba(0,0,0,.08)}
+.dhead{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
+.dhead .t{display:flex;flex-direction:column;min-width:0}
+.dhead .t b{font-size:13px}
+.dhead .t span{font:11.5px var(--mono);color:var(--c-oid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dnav{display:flex;gap:2px}
+#dbody{flex:1;overflow:auto}
+
+/* states */
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mut);padding:24px;text-align:center}
+.empty .art{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc);margin-bottom:6px}
+.empty h3{margin:0;color:var(--fg);font-size:15px;font-weight:650}
+.ex{display:grid;gap:6px;margin-top:10px;min-width:min(420px,90%)}
+.ex button{justify-content:space-between;font:12px var(--mono);background:var(--bg2);border-color:var(--line);padding:8px 12px;text-align:left;color:var(--fg)}
+.ex button:hover{border-color:var(--acc);background:var(--acc-soft)}
+.ex button span{color:var(--faint);font:11px system-ui,sans-serif}
+.tips{display:flex;gap:14px;margin-top:14px;font-size:11.5px;color:var(--faint)}
+.tips kbd{background:var(--bg3);color:var(--mut)}
+.errbox{margin:16px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--err) 40%,transparent);border-radius:10px;background:var(--err-soft);display:flex;gap:12px}
+.errbox svg{color:var(--err);margin-top:1px}
+.errbox b{display:block;font-weight:650;margin-bottom:4px;color:var(--err)}
+.errbox pre{margin:0;white-space:pre-wrap;font:12px/1.55 var(--mono);color:var(--fg)}
+.okbox{margin:16px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--leaf) 40%,transparent);border-radius:10px;background:color-mix(in srgb,var(--leaf) 7%,transparent);display:flex;gap:12px;align-items:flex-start}
+.okbox svg{color:var(--leaf);margin-top:1px}
+.okbox b{display:block;font-weight:650;margin-bottom:4px;color:var(--fg)}
+.okbox .kv{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mut);font-size:12px}
+.okbox .kv span b{display:inline;color:var(--fg);font-weight:600;margin:0}
+
+/* status bar */
+footer{display:flex;align-items:center;gap:12px;height:26px;padding:0 12px;border-top:1px solid var(--line);background:var(--bg2);color:var(--mut);font-size:11.5px;flex:none;white-space:nowrap;overflow:hidden}
+footer .dot{width:7px;height:7px;border-radius:50%;background:var(--faint);display:inline-block;margin-right:6px}
+footer .dot.ok{background:var(--leaf);box-shadow:0 0 0 3px color-mix(in srgb,var(--leaf) 20%,transparent)}
+footer .dot.err{background:var(--err)}
+footer .it{display:flex;align-items:center}
+footer .warn{color:var(--warn);background:var(--warn-soft);padding:1px 8px;border-radius:999px;font-weight:550}
+
+/* popovers + toast */
+.pop{position:absolute;z-index:40;background:var(--raise);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--shadow);overflow:auto;padding:4px}
+#hist{top:40px;right:10px;width:min(560px,80%);max-height:340px}
+#disp{position:fixed;width:300px;padding:10px 12px 12px}
+#disp .row{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+#disp .row:first-child{margin-top:0}
+#disp .row>span{font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+#disp .seg{align-self:flex-start}
+#disp .note{margin-top:10px;font-size:11.5px;color:var(--mut);line-height:1.45}
+#disp .note b{color:var(--fg);font-weight:600}
+td .sub{color:var(--faint);margin-left:8px;font-size:11px}
+td.has-card{cursor:help}
+td.v-str.has-card{text-decoration:underline dotted color-mix(in srgb,var(--c-date) 55%,transparent);text-underline-offset:3px}
+#hcard{position:fixed;z-index:50;pointer-events:none;background:var(--raise);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--shadow);padding:10px 12px;min-width:280px;max-width:420px;font-size:12px}
+#hcard .hh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:650}
+#hcard .hh .tag{font:600 10px/1 var(--mono);padding:3px 5px;border-radius:4px;background:var(--bg3)}
+#hcard .hh .tag.oid{color:var(--c-oid)}#hcard .hh .tag.date{color:var(--c-date)}
+#hcard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+#hcard dt{color:var(--faint);white-space:nowrap}
+#hcard dd{margin:0;font-family:var(--mono);color:var(--fg);word-break:break-all}
+#hcard dd.mut{color:var(--mut);font-family:inherit}
+pre.doc .ann{color:var(--faint);font-style:italic}
+pre.doc .cv{cursor:pointer;border-radius:3px}
+pre.doc .cv:hover{background:var(--acc-soft)}
+pre.doc .j-o{color:var(--c-oid)}pre.doc .j-d{color:var(--c-date)}
+.pop .ph{padding:6px 10px 4px;font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.pop .it{padding:6px 10px;border-radius:6px;cursor:pointer;font:12px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop .it:hover{background:var(--acc-soft)}
+.pop .none{padding:12px;color:var(--mut)}
+#ac{position:absolute;z-index:30;min-width:260px;max-width:440px;max-height:244px;overflow:auto;background:var(--raise);border:1px solid var(--line2);border-radius:9px;box-shadow:var(--shadow);padding:4px}
+#ac .ai{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;cursor:pointer;font:12px var(--mono)}
+#ac .ai .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ac .ai .nm b{color:var(--acc);font-weight:700}
+#ac .ai .kd{font:10.5px system-ui,sans-serif;color:var(--faint)}
+#ac .ai.on{background:var(--acc-soft)}
+#ac .ai.on .kd{color:var(--mut)}
+#ac .ic{width:16px;height:16px;flex:none;border-radius:4px;font:700 10px/16px system-ui,sans-serif;text-align:center}
+#ac .ic.field{background:color-mix(in srgb,var(--c-oid) 18%,transparent);color:var(--c-oid)}
+#ac .ic.coll{background:color-mix(in srgb,var(--c-date) 18%,transparent);color:var(--c-date)}
+#ac .ic.kw{background:var(--bg3);color:var(--mut)}
+#ac .ic.fn{background:color-mix(in srgb,var(--c-num) 18%,transparent);color:var(--c-num)}
+#ac .hint{padding:5px 8px 3px;font-size:10.5px;color:var(--faint);border-top:1px solid var(--line);margin-top:4px}
+#toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%) translateY(12px);opacity:0;transition:.18s;background:var(--fg);color:var(--bg);padding:7px 14px;border-radius:999px;font-size:12px;font-weight:550;pointer-events:none;z-index:50;box-shadow:var(--shadow)}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#toast.err{background:var(--err);color:#fff;max-width:80%;white-space:normal;text-align:center}
+td.ed{cursor:cell}
+td.editing{padding:0;overflow:visible;position:relative}
+td.editing input{display:block;width:100%;min-width:160px;margin:0;padding:4px 11px;border:0;border-radius:0;outline:2px solid var(--acc);outline-offset:-2px;font:12px/1.5 var(--mono);background:var(--raise);color:var(--fg)}
+td.saving{opacity:.5}
+button.danger{color:var(--err)}
+button.danger.arm{background:var(--err);color:#fff;border-color:var(--err)}
+.dedit{display:flex;flex-direction:column;height:100%}
+.dedit .hint{padding:8px 14px;font-size:11.5px;color:var(--mut);border-bottom:1px solid var(--line);background:var(--bg2)}
+.dedit textarea{flex:1;width:100%;border:0;resize:none;outline:none;padding:12px 16px;font:12px/1.6 var(--mono);background:var(--bg);color:var(--fg);tab-size:2}
+.dfoot{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
+.dfoot .msg{flex:1;color:var(--err);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dfoot .msg.ok{color:var(--mut)}
+button.acc{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
+button.acc:hover:not(:disabled){filter:brightness(1.08);background:var(--acc)}
 </style></head>
 <body>
-<aside><select id="db"></select><div id="colls"></div></aside>
+<aside>
+  <div class="brand"><div class="logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.4 2.2c-.2-.3-.6-.3-.8 0C9.9 4.4 6 9.6 6 14c0 3.2 2.3 5.9 5.3 6.5l.2 1.6c0 .3.3.5.5.5s.5-.2.5-.5l.2-1.6c3-.6 5.3-3.3 5.3-6.5 0-4.4-3.9-9.6-5.6-11.8zM12.5 19l-.5-13 .5.6V19z"/></svg></div>
+    <div>Mongo SQL<small>Query MongoDB with SQL</small></div></div>
+  <div class="side-sec">
+    <div class="lbl">Database<span class="sp"></span><button class="ghost icon" id="refresh" title="Refresh collections">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button></div>
+    <div class="selwrap">
+      <svg class="db" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+      <select id="db"></select>
+      <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="lbl" style="margin-top:4px">Collections <span class="count" id="ccount"></span></div>
+    <label class="input"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cfilter" placeholder="Filter collections" spellcheck="false"></label>
+  </div>
+  <div id="colls"></div>
+</aside>
 <main>
-  <textarea id="sql" spellcheck="false" placeholder="SELECT * FROM collection WHERE field = 'x' ORDER BY field LIMIT 100"></textarea>
-  <div class="bar"><button class="run" id="run">Run (Ctrl/⌘+Enter)</button><span class="mut" id="stat"></span><span class="sp"></span></div>
-  <details id="tr" hidden><summary class="mut">Translated MongoDB query</summary><pre id="trp"></pre></details>
-  <div class="res" id="res"></div>
+  <div class="top">
+    <div class="crumb" id="crumb"></div>
+    <span class="sp"></span>
+    <button class="ghost" id="fmt" title="Format SQL (⇧⌥F)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Format</button>
+    <button class="ghost" id="histbtn" title="Query history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>
+    <span class="sep"></span>
+    <button class="primary" id="run" title="Run the selection, or the statement under the cursor"><svg id="runic" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg><span id="runlbl">Run</span><kbd>⌘↵</kbd></button>
+    <div class="pop" id="hist" hidden></div>
+  </div>
+  <div class="editor">
+    <div id="gutter">1</div>
+    <div class="code">
+      <pre id="hl" aria-hidden="true"></pre>
+      <textarea id="sql" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="SELECT * FROM users WHERE status = true ORDER BY created_at DESC LIMIT 100"></textarea>
+    </div>
+    <div id="ac" hidden></div>
+  </div>
+  <div id="split" title="Drag to resize"></div>
+  <div class="rhead" id="rbar" hidden>
+    <div class="seg" id="tabs">
+      <button data-t="table">Table</button>
+      <button data-t="json">JSON</button>
+      <button data-t="query">MongoDB query</button>
+    </div>
+    <label class="input" id="rfilterBox"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="rfilter" placeholder="Filter rows" spellcheck="false"></label>
+    <span class="rinfo" id="rinfo"></span>
+    <span class="sp"></span>
+    <button class="ghost" id="insbtn" title="Insert a document into this collection" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Insert</button>
+    <button class="ghost" id="dispbtn" title="How dates and ObjectIds are shown"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Display</button>
+    <button class="ghost" id="cpjson" title="Copy visible rows as JSON"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg>JSON</button>
+    <button class="ghost" id="cpcsv" title="Copy visible rows as CSV"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>CSV</button>
+  </div>
+  <div class="body">
+    <div class="res" id="res"></div>
+    <div class="pop" id="disp" hidden></div>
+    <div id="hcard" hidden></div>
+    <div id="detail" hidden>
+      <div class="dhead"><div class="t"><b id="dtitle">Document</b><span id="did"></span></div><span class="sp"></span>
+        <div class="dnav"><button class="ghost icon" id="dprev" title="Previous row (↑)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m18 15-6-6-6 6"/></svg></button>
+        <button class="ghost icon" id="dnext" title="Next row (↓)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></button></div>
+        <button class="ghost" id="dedit" title="Edit the whole document as JSON" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit</button>
+        <button class="ghost icon" id="ddup" title="Duplicate (insert a copy)" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3M14.5 11.5v6M11.5 14.5h6"/></svg></button>
+        <button class="ghost icon danger" id="ddel" title="Delete document" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>
+        <button class="ghost" id="dcopy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy</button>
+        <button class="ghost icon" id="dclose" title="Close (Esc)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div id="dbody"></div>
+    </div>
+  </div>
+  <footer><span class="it" id="conn"><span class="dot"></span>Connecting…</span><span class="it" id="stat"></span><span class="sp"></span><span class="it" id="fstat"></span></footer>
 </main>
+<div id="toast"></div>
 <script>
 const $ = id => document.getElementById(id);
 const bridge = window.dbxPlugin;
 let connectionId = null;
 const call = (m, p = {}) => bridge.invoke(m, { connectionId, ...p });
 const msg = e => (e && (e.message || (e.error && e.error.message))) || String(e);
-const showError = e => { const d = $('res'); d.textContent = ''; const x = document.createElement('div'); x.className = 'err'; x.textContent = msg(e); d.append(x); };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('mongosql:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('mongosql:' + k, JSON.stringify(v)); } catch {} },
+};
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const S = { cols: [], rows: [], view: [], sort: null, filter: '', tab: 'table', plan: null, sel: -1, running: false, allColls: [] };
 
-function cell(v) {
-  if (v === null || v === undefined) return 'NULL';
-  return typeof v === 'object' ? JSON.stringify(v) : String(v);
+/* ---------- value formatting (Mongo Extended JSON -> display) ---------- */
+const pad = (n, w = 2) => String(n).padStart(w, '0');
+function fmtDate(d) {
+  if (isNaN(d)) return 'Invalid date';
+  const ms = d.getMilliseconds();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` + (ms ? '.' + pad(ms, 3) : '');
 }
-function render(r) {
+// Display options: how dates and ObjectIds read (persisted per user).
+const DISP = Object.assign({ date: 'local', oid: 'id' }, (() => { try { return JSON.parse(localStorage.getItem('mongosql:disp')) || {}; } catch { return {}; } })());
+const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
+function tzOffset(d) {
+  const m = -d.getTimezoneOffset(), a = Math.abs(m);
+  return (m >= 0 ? '+' : '-') + pad(Math.floor(a / 60)) + ':' + pad(a % 60);
+}
+const fmtLocal = d => isNaN(d) ? 'Invalid date' : fmtDate(d) + ' ' + tzOffset(d);
+const fmtIso = d => isNaN(d) ? 'Invalid date' : d.toISOString();
+const RTF = (() => { try { return new Intl.RelativeTimeFormat('en', { numeric: 'auto' }); } catch { return null; } })();
+function fmtRel(d) {
+  if (isNaN(d)) return 'Invalid date';
+  const sec = (d.getTime() - Date.now()) / 1000, a = Math.abs(sec);
+  const [n, u] = a < 45 ? [sec, 'second'] : a < 2700 ? [sec / 60, 'minute'] : a < 79200 ? [sec / 3600, 'hour'] : a < 2592000 ? [sec / 86400, 'day']
+    : a < 31536000 ? [sec / 2592000, 'month'] : [sec / 31536000, 'year'];
+  return RTF ? RTF.format(Math.round(n), u) : fmtDate(d);
+}
+const fmtMode = d => DISP.date === 'iso' ? fmtIso(d) : DISP.date === 'rel' ? fmtRel(d) : fmtDate(d);
+// The 4-byte timestamp at the start of every ObjectId is its creation time.
+const oidDate = hex => new Date(parseInt(hex.slice(0, 8), 16) * 1000);
+const ISO_STR = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+/** Cell text under the current display options. */
+function disp(c) {
+  if (c.k === 'date' && c.d) return fmtMode(c.d);
+  if (c.k === 'oid' && DISP.oid === 'date') return fmtMode(c.d);
+  return c.t;
+}
+function clip(s, n = 160) { return s.length > n ? s.slice(0, n) + '…' : s; }
+// Returns {k: kind, t: display text, s: sort key, p: plain JS value, title?}
+function norm(v) {
+  if (v === undefined) return { k: 'miss', t: '', s: null, p: undefined };
+  if (v === null) return { k: 'null', t: 'NULL', s: null, p: null };
+  if (typeof v === 'boolean') return { k: v ? 'true' : 'false', t: String(v), s: v ? 1 : 0, p: v };
+  if (typeof v === 'number') return { k: 'num', t: String(v), s: v, p: v };
+  if (typeof v === 'string') {
+    const d = ISO_STR.test(v) ? new Date(v.length === 10 ? v + 'T00:00:00Z' : v.replace(' ', 'T')) : null;
+    return { k: 'str', t: v, s: v, p: v, d: d && !isNaN(d) ? d : null };
+  }
+  if (!Array.isArray(v)) {
+    const ks = Object.keys(v);
+    if (ks.length && ks[0][0] === '$') {
+      if ('$oid' in v) return { k: 'oid', t: v.$oid, s: v.$oid, p: v.$oid, d: oidDate(v.$oid) };
+      if ('$date' in v) {
+        const raw = v.$date, d = new Date(typeof raw === 'object' ? Number(raw.$numberLong) : raw);
+        const iso = isNaN(d) ? String(raw) : d.toISOString();
+        return { k: 'date', t: fmtDate(d), s: d.getTime(), p: iso, d: isNaN(d) ? null : d };
+      }
+      for (const n of ['$numberLong', '$numberInt', '$numberDouble', '$numberDecimal'])
+        if (n in v) { const x = Number(v[n]); return { k: 'num', t: String(v[n]), s: x, p: n === '$numberDecimal' || !Number.isSafeInteger(x) && n === '$numberLong' ? String(v[n]) : x }; }
+      if ('$binary' in v) { const b = v.$binary; const t = b.subType === '04' ? uuid(b.base64) : `Binary(${b.subType}, ${b.base64})`; return { k: 'bin', t, s: t, p: t }; }
+      if ('$uuid' in v) return { k: 'bin', t: v.$uuid, s: v.$uuid, p: v.$uuid };
+      if ('$regularExpression' in v) { const r = v.$regularExpression, t = `/${r.pattern}/${r.options}`; return { k: 'str', t, s: t, p: t }; }
+      if ('$timestamp' in v) { const t = `Timestamp(${v.$timestamp.t}, ${v.$timestamp.i})`; return { k: 'date', t, s: v.$timestamp.t, p: t }; }
+      if ('$minKey' in v || '$maxKey' in v) { const t = '$minKey' in v ? 'MinKey' : 'MaxKey'; return { k: 'json', t, s: t, p: t }; }
+    }
+  }
+  const p = plain(v), t = JSON.stringify(p);
+  return { k: 'json', t: clip(t), s: t, p, title: clip(t, 2000) };
+}
+function plain(v) {
+  if (v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map(x => norm(x).p);
+  const n = Object.keys(v)[0];
+  if (n && n[0] === '$') { const r = norm(v); if (r.k !== 'json') return r.p; }
+  const o = {}; for (const k in v) o[k] = norm(v[k]).p; return o;
+}
+function uuid(b64) {
+  try { const h = [...atob(b64)].map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; } catch { return b64; }
+}
+function hl(obj) {
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  return esc(JSON.stringify(obj, null, 2) ?? 'undefined').replace(
+    /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false)\b|\bnull\b|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b/g,
+    (m, str, colon, bool) => str ? (colon ? `<span class="j-k">${str}</span>${colon}` : `<span class="j-s">${str}</span>`)
+      : bool ? `<span class="j-b">${m}</span>` : m === 'null' ? `<span class="j-z">${m}</span>` : `<span class="j-n">${m}</span>`);
+}
+
+/* ---------- utilities ---------- */
+let toastT;
+function toast(t, err) { const x = $('toast'); x.textContent = t; x.classList.toggle('err', !!err); x.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove('on'), err ? 5000 : 1400); }
+async function copy(text, label = 'Copied') {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = el('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  toast(label);
+}
+const nf = n => n.toLocaleString();
+
+/* ---------- results ---------- */
+const ICON = {
+  play: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13.5 6l-3 12"/></svg>',
+  err: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>',
+  ok: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+  none: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h6"/><path d="m16 15 4 4m0-4-4 4"/></svg>',
+};
+const TYPE_LABEL = { oid: 'id', date: 'date', num: '123', str: 'abc', true: 'bool', false: 'bool', json: '{}', bin: 'bin' };
+const fmtMs = ms => ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(2) + ' s';
+function setStat(nodes) { const s = $('stat'); s.textContent = ''; nodes.forEach((n, i) => { if (i) s.append(el('span', null, '  ·  ')); s.append(typeof n === 'string' ? document.createTextNode(n) : n); }); }
+function setConn(state, text) { const c = $('conn'); c.textContent = ''; c.append(el('span', 'dot ' + state), text); }
+function showEmpty() {
+  $('rbar').hidden = true; S.plan = null;
   const d = $('res'); d.textContent = '';
-  const cols = r.columns.length ? r.columns : [...new Set(r.rows.flatMap(Object.keys))];
-  const t = document.createElement('table'), h = t.createTHead().insertRow();
-  cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; h.append(th); });
-  const b = t.createTBody();
-  r.rows.forEach(row => { const tr = b.insertRow(); cols.forEach(c => { const td = tr.insertCell(); td.textContent = cell(row[c]); td.title = td.textContent; }); });
-  d.append(t);
-  $('stat').textContent = r.rows.length + ' row(s)' + (r.truncated ? ' — capped at 1000, add LIMIT' : '');
-  $('trp').textContent = JSON.stringify(r.plan, null, 2); $('tr').hidden = false;
+  const box = el('div', 'empty'), art = el('div', 'art'); art.innerHTML = ICON.play;
+  box.append(art, el('h3', null, 'Query MongoDB with SQL'), el('div', null, 'Pick a collection on the left, or start from an example.'));
+  const ex = el('div', 'ex'), c = qid(active || S.allColls[0] || 'users');
+  [[`SELECT * FROM ${c} LIMIT 100`, 'browse'], [`SELECT COUNT(*) AS total FROM ${c}`, 'count'], [`SELECT * FROM ${c} ORDER BY _id DESC LIMIT 20`, 'newest']].forEach(([q, tag]) => {
+    const b = el('button'); b.append(el('code', null, q), el('span', null, tag)); b.onclick = () => { setSql(q); run(); }; ex.append(b);
+  });
+  const tips = el('div', 'tips'); tips.innerHTML = '<span><kbd>⌘↵</kbd> run</span><span><kbd>⌃Space</kbd> autocomplete</span><span><kbd>⇧⌥F</kbd> format</span>';
+  box.append(ex, tips); d.append(box);
 }
-async function run() {
-  if (!$('sql').value.trim()) return;
-  $('stat').textContent = 'Running…';
-  try { render(await call('sql/execute', { sql: $('sql').value, database: $('db').value })); }
-  catch (e) { $('stat').textContent = ''; showError(e); }
+function showError(e) {
+  $('rbar').hidden = true; closeDetail();
+  const d = $('res'); d.textContent = '';
+  const b = el('div', 'errbox'), ic = el('span'); ic.innerHTML = ICON.err;
+  const t = el('div'); t.append(el('b', null, 'Query failed'), el('pre', null, msg(e)));
+  b.append(ic, t); d.append(b);
 }
-async function loadCollections() {
-  const box = $('colls'); box.textContent = '';
+// INSERT/UPDATE/DELETE: a summary instead of a result grid; the Query tab still shows the plan.
+function showWrite(r, ms) {
+  S.cols = []; S.rows = []; S.view = []; S.plan = r.plan; S.sort = null; S.write = r; closeDetail();
+  setStat([r.message, fmtMs(ms)]);
+  $('fstat').textContent = `${$('db').value} · ${r.plan.kind}(${r.plan.collection})`;
+  renderTab();
+}
+function renderWrite() {
+  const r = S.write, d = $('res'); d.textContent = '';
+  const b = el('div', 'okbox'), ic = el('span'); ic.innerHTML = ICON.ok;
+  const t = el('div'), kv = el('div', 'kv'), row = r.rows[0] || {};
+  for (const k of r.columns) { if (k === 'insertedIds') continue; const s = el('span', null, k + ' '); s.append(el('b', null, nf(row[k]))); kv.append(s); }
+  t.append(el('b', null, r.message), kv);
+  b.append(ic, t); d.append(b);
+}
+function mkRow(i, row) {
+  const cells = S.cols.map(c => norm(row[c]));
+  return { i, row, cells, q: cells.map(c => c.d ? `${c.t} ${fmtDate(c.d)} ${fmtIso(c.d)}` : c.t).join('\u0001').toLowerCase() };
+}
+function load(r, ms) {
+  S.write = null; S.editing = null;
+  S.cols = r.columns.length ? r.columns : [...new Set(r.rows.flatMap(Object.keys))];
+  S.plan = r.plan;
+  S.rows = r.rows.map((row, i) => mkRow(i, row));
+  S.ids = r.ids || r.rows.map(x => x._id);
+  // dominant value kind per column, for the header type chip and number alignment
+  S.colKinds = S.cols.map((_, j) => {
+    const n = {}; let best = null;
+    for (const r of S.rows) { let k = r.cells[j].k; if (k === 'null' || k === 'miss') continue; if (k === 'false') k = 'true'; n[k] = (n[k] || 0) + 1; if (!best || n[k] > n[best]) best = k; }
+    return best;
+  });
+  S.numCols = S.colKinds.map(k => k === 'num');
+  S.sort = null; S.sel = -1; closeDetail();
+  const parts = [`${nf(r.rows.length)} row${r.rows.length === 1 ? '' : 's'}`, `${nf(S.cols.length)} column${S.cols.length === 1 ? '' : 's'}`, fmtMs(ms)];
+  if (r.truncated) parts.push(el('span', 'warn', 'Capped at 1,000 rows — add LIMIT'));
+  setStat(parts);
+  $('fstat').textContent = `${$('db').value} · ${r.plan.kind}(${r.plan.collection})`;
+  applyView();
+}
+function applyView() {
+  const f = S.filter.trim().toLowerCase();
+  let v = S.rows.filter(r => !r.deleted && (!f || r.q.includes(f)));
+  if (S.sort) {
+    const { j, dir } = S.sort;
+    v.sort((a, b) => {
+      const x = a.cells[j].s, y = b.cells[j].s;
+      if (x == null || y == null) return x == null && y == null ? 0 : x == null ? 1 : -1;
+      const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+      return c * dir;
+    });
+  }
+  S.view = v;
+  $('rinfo').textContent = f ? `${nf(v.length)} of ${nf(S.rows.length)}` : '';
+  renderTab();
+}
+function renderTab() {
+  document.querySelectorAll('#tabs button').forEach(t => t.classList.toggle('on', t.dataset.t === S.tab));
+  if (!S.plan) return;
+  $('rbar').hidden = false;
+  const tableish = S.tab !== 'query' && !S.write;
+  ['rfilterBox', 'rinfo', 'cpjson', 'cpcsv', 'dispbtn'].forEach(id => { $(id).style.visibility = tableish ? '' : 'hidden'; });
+  $('insbtn').hidden = !(tableish && canInsert());
+  if (S.write && S.tab !== 'query') renderWrite();
+  else if (S.tab === 'table') renderTable();
+  else if (S.tab === 'json') renderCode(S.view.map(r => plain(r.row)));
+  else renderCode(S.plan);
+}
+function renderCode(obj) { const d = $('res'); d.textContent = ''; const p = el('pre', 'json'); p.innerHTML = hl(obj); d.append(p); }
+function renderTable() {
+  const d = $('res'); d.textContent = '';
+  if (!S.cols.length || !S.view.length) {
+    const e = el('div', 'empty'), art = el('div', 'art'); art.innerHTML = ICON.none;
+    e.append(art, el('h3', null, S.rows.length ? 'No rows match the filter' : 'No documents'), el('div', null, S.rows.length ? 'Clear the filter to see all rows.' : 'The query ran but returned no documents.'));
+    d.append(e); return;
+  }
+  const t = el('table'), h = t.createTHead().insertRow();
+  h.append(el('th', 'rn', '#'));
+  S.cols.forEach((c, j) => {
+    const th = el('th', S.numCols[j] ? 'num' : null), box = el('div', 'h'), k = S.colKinds[j];
+    th.title = `${c} — click to sort`;
+    box.append(el('span', null, c));
+    if (k) box.append(el('span', 'ty ' + (k === 'true' ? 'bool' : k), k === 'oid' && DISP.oid === 'date' ? 'id→date' : TYPE_LABEL[k] || k));
+    box.append(el('span', 'ar', S.sort && S.sort.j === j ? (S.sort.dir > 0 ? '▲' : '▼') : ''));
+    th.append(box);
+    th.onclick = () => { S.sort = !S.sort || S.sort.j !== j ? { j, dir: 1 } : S.sort.dir > 0 ? { j, dir: -1 } : null; applyView(); };
+    h.append(th);
+  });
+  const edCols = S.cols.map(colEditable);
+  const b = t.createTBody(), frag = document.createDocumentFragment();
+  S.view.forEach(r => {
+    const tr = document.createElement('tr'); tr.dataset.i = r.i; if (r.i === S.sel) tr.className = 'sel';
+    tr.append(el('td', 'rn', r.i + 1));
+    r.cells.forEach((c, j) => {
+      const td = el('td', 'v-' + c.k + (S.numCols[j] ? ' num' : '') + (c.d ? ' has-card' : '') + (edCols[j] && c.k !== 'bin' ? ' ed' : ''), c.k === 'miss' ? '—' : disp(c));
+      if (c.k === 'oid' && DISP.oid === 'both') td.append(el('span', 'sub', fmtMode(c.d)));
+      if (!c.d) td.title = c.title || c.t;
+      tr.append(td);
+    });
+    frag.append(tr);
+  });
+  b.append(frag); d.append(t);
+}
+$('res').addEventListener('click', e => {
+  const tr = e.target.closest('tbody tr'); if (!tr || e.target.closest('td.editing')) return;
+  if (S.editing) { toast('Save or cancel the document being edited first'); return; }
+  openDetail(+tr.dataset.i);
+});
+/* hover card: every reading of a date / ObjectId */
+let hcT = null;
+function showCard(td) {
+  const r = S.rows[+td.parentNode.dataset.i], c = r && r.cells[td.cellIndex - 1];
+  if (!c || !c.d) return;
+  const h = $('hcard'); h.textContent = '';
+  const head = el('div', 'hh'), dl = el('dl');
+  const add = (k, v, mut) => { dl.append(el('dt', null, k), el('dd', mut ? 'mut' : null, v)); };
+  if (c.k === 'oid') {
+    head.append(el('span', 'tag oid', 'ObjectId'), 'Created ' + fmtRel(c.d));
+    add('Id', c.t);
+    add('Created', fmtLocal(c.d));
+    add('UTC', fmtIso(c.d));
+    add('Unix', String(c.d.getTime() / 1000));
+  } else {
+    head.append(el('span', 'tag date', c.k === 'date' ? 'Date' : 'String'), fmtRel(c.d));
+    add('Local', fmtLocal(c.d));
+    add('ISO (UTC)', fmtIso(c.d));
+    add('Unix ms', String(c.d.getTime()));
+    if (c.k === 'str') add('Stored', 'as a string, not a BSON Date', true);
+  }
+  if (TZ) add('Time zone', TZ + ' (UTC' + tzOffset(c.d) + ')', true);
+  h.append(head, dl); h.hidden = false;
+  const b = td.getBoundingClientRect(), w = h.offsetWidth, hh = h.offsetHeight;
+  h.style.left = Math.max(8, Math.min(b.left, innerWidth - w - 8)) + 'px';
+  h.style.top = (b.bottom + 6 + hh > innerHeight ? b.top - hh - 6 : b.bottom + 6) + 'px';
+}
+function hideCard() { clearTimeout(hcT); $('hcard').hidden = true; }
+$('res').addEventListener('mouseover', e => {
+  const td = e.target.closest('td.has-card'); clearTimeout(hcT);
+  if (!td) return hideCard();
+  hcT = setTimeout(() => showCard(td), 280);
+});
+$('res').addEventListener('mouseleave', hideCard);
+$('res').addEventListener('scroll', hideCard, true);
+
+/* display menu */
+function renderDisp() {
+  const p = $('disp'); p.textContent = '';
+  const seg = (label, key, opts) => {
+    const row = el('div', 'row'), g = el('div', 'seg');
+    opts.forEach(([v, t]) => { const b = el('button', DISP[key] === v ? 'on' : null, t); b.onclick = e => { e.stopPropagation(); setDisp(key, v); }; g.append(b); });
+    row.append(el('span', null, label), g); p.append(row);
+  };
+  seg('Dates', 'date', [['local', 'Local'], ['iso', 'ISO (UTC)'], ['rel', 'Relative']]);
+  seg('ObjectId', 'oid', [['id', 'Id'], ['both', 'Id + created'], ['date', 'Created date']]);
+  const sample = new Date(), n = el('div', 'note');
+  n.append('Local time: ', el('b', null, TZ || 'browser'), ` (UTC${tzOffset(sample)}). Hover a date or ObjectId cell for every format; click values in the document panel to copy.`);
+  p.append(n);
+}
+function setDisp(k, v) {
+  DISP[k] = v; try { localStorage.setItem('mongosql:disp', JSON.stringify(DISP)); } catch {}
+  renderDisp(); if (S.tab === 'table' && !S.write) renderTable(); if (S.sel >= 0) openDetail(S.sel);
+}
+$('dispbtn').onclick = e => {
+  e.stopPropagation();
+  const p = $('disp'); if (!p.hidden) { p.hidden = true; return; }
+  renderDisp(); p.hidden = false;
+  const b = $('dispbtn').getBoundingClientRect();
+  p.style.top = b.bottom + 6 + 'px'; p.style.left = Math.max(8, Math.min(b.right - p.offsetWidth, innerWidth - p.offsetWidth - 8)) + 'px';
+};
+document.addEventListener('click', e => { if (!e.target.closest('#disp')) $('disp').hidden = true; });
+$('res').addEventListener('dblclick', e => {
+  const td = e.target.closest('tbody td'); if (!td || td.classList.contains('rn') || td.classList.contains('editing')) return;
+  if (td.classList.contains('ed')) { hideCard(); startEdit(td); return; }
+  const r = S.rows[+td.parentNode.dataset.i], c = r.cells[td.cellIndex - 1];
+  copy(typeof c.p === 'object' && c.p !== null ? JSON.stringify(c.p) : c.t, 'Cell copied');
+});
+function openDetail(i) {
+  const r = S.rows[i]; if (!r) return;
+  S.sel = i;
+  document.querySelectorAll('tbody tr').forEach(tr => {
+    const on = +tr.dataset.i === i; tr.classList.toggle('sel', on);
+    if (on) tr.scrollIntoView({ block: 'nearest' });
+  });
+  $('dtitle').textContent = `Document ${i + 1} of ${nf(S.rows.length)}`;
+  const idc = r.row._id !== undefined ? norm(r.row._id) : null;
+  $('did').textContent = idc ? idc.t : '';
+  $('did').title = idc && idc.k === 'oid' ? 'Created ' + fmtLocal(idc.d) + ' · ' + fmtRel(idc.d) : '';
+  $('dbody').textContent = ''; const p = el('pre', 'json doc'); p.innerHTML = docHtml(r.row); $('dbody').append(p);
+  $('detail').hidden = false;
+  ['dedit', 'ddup', 'ddel'].forEach(id => { $(id).hidden = !canEdit(); });
+  ['dprev', 'dnext', 'dcopy'].forEach(id => { $(id).hidden = false; });
+  disarmDelete();
+}
+// Document view in mongosh style: ObjectId("…"), ISODate("…"), with local-time notes. Click a value to copy it.
+// Joins entries with commas placed before any trailing // note.
+const list = items => items.map((x, i) => i === items.length - 1 ? x : x.replace(/( <span class="ann">[^<]*<\/span>)$|$/, ',$1')).join('\n');
+function docHtml(v, ind = '') {
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cv = (cls, text, copyVal) => `<span class="cv ${cls}" data-copy="${esc(copyVal)}" title="Click to copy">${esc(text)}</span>`;
+  const ann = t => ` <span class="ann">// ${esc(t)}</span>`;
+  if (v === null || v === undefined) return '<span class="j-z">null</span>';
+  if (Array.isArray(v)) {
+    if (!v.length) return '[]';
+    const inner = ind + '  ';
+    return '[\n' + list(v.map(x => inner + docHtml(x, inner))) + '\n' + ind + ']';
+  }
+  if (typeof v === 'object') {
+    const ks = Object.keys(v);
+    if (ks.length && ks[0][0] === '$') {
+      const c = norm(v);
+      if (c.k === 'oid') return cv('j-o', `ObjectId("${c.t}")`, c.t) + ann(`created ${fmtLocal(c.d)} · ${fmtRel(c.d)}`);
+      if (c.k === 'date' && c.d) return cv('j-d', `ISODate("${fmtIso(c.d)}")`, fmtIso(c.d)) + ann(`${fmtLocal(c.d)} · ${fmtRel(c.d)}`);
+      if (c.k !== 'json') return cv(c.k === 'num' ? 'j-n' : 'j-s', c.k === 'bin' && /^[0-9a-f-]{36}$/.test(c.t) ? `UUID("${c.t}")` : c.t, c.p);
+    }
+    if (!ks.length) return '{}';
+    const inner = ind + '  ';
+    return '{\n' + list(ks.map(k => `${inner}<span class="j-k">${esc(JSON.stringify(k))}</span>: ${docHtml(v[k], inner)}`)) + '\n' + ind + '}';
+  }
+  if (typeof v === 'string') {
+    const c = norm(v);
+    return cv('j-s', JSON.stringify(v), v) + (c.d ? ann(`${fmtLocal(c.d)} · ${fmtRel(c.d)}`) : '');
+  }
+  if (typeof v === 'boolean') return cv('j-b', String(v), String(v));
+  return cv('j-n', String(v), String(v));
+}
+$('dbody').addEventListener('click', e => { const x = e.target.closest('.cv'); if (x) copy(x.dataset.copy, 'Value copied'); });
+function stepDetail(d) {
+  const pos = S.view.findIndex(r => r.i === S.sel), next = S.view[pos + d];
+  if (next) openDetail(next.i);
+}
+function closeDetail() { $('detail').hidden = true; S.sel = -1; S.editing = null; document.querySelectorAll('tbody tr.sel').forEach(tr => tr.classList.remove('sel')); }
+$('dclose').onclick = closeDetail;
+$('dprev').onclick = () => stepDetail(-1);
+$('dnext').onclick = () => stepDetail(1);
+document.addEventListener('keydown', e => {
+  if ($('detail').hidden || e.target === sqlEl || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); stepDetail(e.key === 'ArrowDown' ? 1 : -1); }
+});
+$('dcopy').onclick = () => { const r = S.rows[S.sel]; if (r) copy(JSON.stringify(plain(r.row), null, 2), 'Document copied'); };
+$('cpjson').onclick = () => copy(JSON.stringify(S.view.map(r => plain(r.row)), null, 2), `Copied ${nf(S.view.length)} rows as JSON`);
+$('cpcsv').onclick = () => {
+  const q = s => /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  const val = c => c.k === 'miss' || c.k === 'null' ? '' : typeof c.p === 'object' ? JSON.stringify(c.p) : String(c.p);
+  copy([S.cols.map(q).join(','), ...S.view.map(r => r.cells.map(c => q(val(c))).join(','))].join('\n'), `Copied ${nf(S.view.length)} rows as CSV`);
+};
+let ft; $('rfilter').oninput = e => { clearTimeout(ft); ft = setTimeout(() => { S.filter = e.target.value; applyView(); }, 120); };
+$('tabs').onclick = e => { const t = e.target.closest('button'); if (t) { S.tab = t.dataset.t; store.set('tab', S.tab); renderTab(); } };
+
+/* ---------- editing documents ---------- */
+// Rows are editable when they come from one collection by find (SELECT … FROM coll WHERE …),
+// which the backend returns with each row's _id. Edits address documents by _id.
+const target = () => ({ collection: S.plan.collection, database: S.plan.database || $('db').value });
+const canInsert = () => !!(S.plan && S.plan.kind === 'find' && !S.write);
+const canEdit = () => canInsert() && Array.isArray(S.ids) && S.ids.length === S.rows.length && S.ids.every(x => x !== undefined && x !== null);
+const colEditable = c => canEdit() && c !== '_id' && (!S.plan.projection || S.plan.projection[c] === 1);
+// "2024-03-01 17:00[:00[.000]]" is local time; with Z or ±hh:mm it is that zone.
+function parseWhen(text) {
+  const m = text.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3})\d*)?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+  if (!m) return null;
+  const [, y, mo, d, h = '00', mi = '00', sec = '00', ms = '0', z] = m;
+  const date = z ? new Date(`${y}-${mo}-${d}T${h}:${mi}:${sec}.${ms.padEnd(3, '0')}${z.toUpperCase() === 'Z' ? 'Z' : z.length === 5 ? z.slice(0, 3) + ':' + z.slice(3) : z}`)
+    : new Date(+y, +mo - 1, +d, +h, +mi, +sec, +ms.padEnd(3, '0'));
+  return isNaN(date) ? null : date;
+}
+function editText(c, raw) {
+  switch (c.k) {
+    case 'miss': case 'null': return '';
+    case 'true': case 'false': return c.k;
+    case 'date': return c.d ? (DISP.date === 'iso' ? fmtIso(c.d) : fmtLocal(c.d)) : c.t;
+    case 'json': return JSON.stringify(raw);
+  }
+  return c.t;
+}
+// The edited text as Extended JSON; the backend converts it to the field's stored type.
+function editValue(c, text) {
+  const t = text.trim();
+  if (t === 'null') return 'null';
+  switch (c.k) {
+    case 'str': return JSON.stringify(text);
+    case 'num': case 'true': case 'false': case 'oid': return t === '' ? 'null' : JSON.stringify(t);
+    case 'date': {
+      if (t === '') return 'null';
+      const d = parseWhen(t); if (!d) throw new Error('Not a date: use 2024-03-01 17:00:00 (local) or an ISO time with Z');
+      return JSON.stringify({ $date: d.toISOString() });
+    }
+    case 'json': JSON.parse(t); return t;
+  }
+  if (t === '') return 'null';
+  try { JSON.parse(t); return t; } catch { return JSON.stringify(text); }
+}
+// Keeps the row's shape: a projected query shows only its columns.
+function rowFromDoc(doc, old) {
+  if (!S.plan.projection) return doc;
+  const row = {}; S.cols.forEach(c => { if (c in doc) row[c] = doc[c]; });
+  if (old && '_id' in old) row._id = doc._id;
+  return row;
+}
+function rerender(fn) {
+  const res = $('res'), top = res.scrollTop, left = res.scrollLeft;
+  fn(); res.scrollTop = top; res.scrollLeft = left;
+}
+function replaceRow(i, doc) {
+  const r = S.rows[i]; S.rows[i] = mkRow(i, rowFromDoc(doc, r.row)); S.ids[i] = doc._id;
+  rerender(applyView);
+}
+function startEdit(td) {
+  const i = +td.parentNode.dataset.i, j = td.cellIndex - 1, r = S.rows[i], c = r.cells[j], col = S.cols[j];
+  const before = editText(c, r.row[col]);
+  const inp = el('input'); inp.value = before; inp.spellcheck = false;
+  td.textContent = ''; td.classList.add('editing'); td.append(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = async save => {
+    if (done) return; done = true;
+    if (!save || inp.value === before) { rerender(applyView); return; }
+    let value;
+    try { value = editValue(c, inp.value); } catch (e) { toast(msg(e), true); done = false; inp.focus(); return; }
+    td.classList.add('saving'); inp.disabled = true;
+    try {
+      const res = await call('doc/set', { ...target(), id: S.ids[i], path: col, value, keepType: true });
+      replaceRow(i, res.doc); toast(`Saved ${col}`);
+      if (S.sel === i) openDetail(i);
+    } catch (e) { toast('Not saved: ' + msg(e), true); rerender(applyView); }
+  };
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('blur', () => finish(true));
+  inp.addEventListener('dblclick', e => e.stopPropagation());
+}
+// Document editor in the side panel: mode 'edit' (replace row i) or 'insert'.
+function openEditor(mode, text, i) {
+  S.editing = { mode, i };
+  $('dtitle').textContent = mode === 'edit' ? 'Edit document' : 'New document';
+  $('did').textContent = mode === 'edit' ? norm(S.ids[i]).t : S.plan.collection;
+  ['dedit', 'ddup', 'ddel', 'dprev', 'dnext', 'dcopy'].forEach(id => { $(id).hidden = true; });
+  const box = el('div', 'dedit'), hint = el('div', 'hint'), ta = el('textarea'), foot = el('div', 'dfoot'), m = el('span', 'msg');
+  hint.textContent = mode === 'edit'
+    ? 'Whole document, as Extended JSON. Numbers, dates and ids keep their stored types. ⌘S to save, Esc to cancel.'
+    : 'Extended JSON, e.g. {"name": "Ann", "at": {"$date": "2024-03-01T00:00:00Z"}}. Leave out _id to generate one. ⌘S to save.';
+  ta.value = text; ta.spellcheck = false;
+  const cancel = el('button', 'ghost', 'Cancel'), save = el('button', 'acc', mode === 'edit' ? 'Save' : 'Insert');
+  foot.append(m, cancel, save); box.append(hint, ta, foot);
+  $('dbody').textContent = ''; $('dbody').append(box); $('detail').hidden = false;
+  const close = () => { S.editing = null; if (mode === 'edit' && S.rows[i]) openDetail(i); else closeDetail(); };
+  const submit = async () => {
+    try { JSON.parse(ta.value); } catch (e) { m.className = 'msg'; m.textContent = 'Invalid JSON: ' + e.message; return; }
+    save.disabled = true; m.className = 'msg ok'; m.textContent = 'Saving…';
+    try {
+      if (mode === 'edit') {
+        const res = await call('doc/replace', { ...target(), id: S.ids[i], doc: ta.value });
+        replaceRow(i, res.doc); S.editing = null; openDetail(i); toast('Document saved');
+      } else {
+        const res = await call('doc/insert', { ...target(), doc: ta.value });
+        const n = S.rows.length; S.rows.push(mkRow(n, rowFromDoc(res.doc, { _id: 1 }))); S.ids.push(res.doc._id);
+        if (!S.cols.length) { S.cols = Object.keys(res.doc); S.rows[n] = mkRow(n, res.doc); S.colKinds = S.cols.map(() => null); S.numCols = S.cols.map(() => false); }
+        S.editing = null; rerender(applyView); openDetail(n); toast('Document inserted');
+      }
+    } catch (e) { m.className = 'msg'; m.textContent = msg(e); m.title = msg(e); save.disabled = false; }
+  };
+  cancel.onclick = close; save.onclick = submit;
+  ta.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); submit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '  '); }
+  });
+  ta.focus();
+}
+$('dedit').onclick = async () => {
+  const i = S.sel; if (i < 0) return;
+  try { const res = await call('doc/get', { ...target(), id: S.ids[i] }); openEditor('edit', JSON.stringify(res.doc, null, 2), i); }
+  catch (e) { toast(msg(e), true); }
+};
+$('ddup').onclick = async () => {
+  const i = S.sel; if (i < 0) return;
+  try { const res = await call('doc/get', { ...target(), id: S.ids[i] }); delete res.doc._id; openEditor('insert', JSON.stringify(res.doc, null, 2)); }
+  catch (e) { toast(msg(e), true); }
+};
+$('insbtn').onclick = () => {
+  const tpl = {}; S.cols.forEach(c => { if (c !== '_id' && !c.includes('.')) tpl[c] = null; });
+  openEditor('insert', JSON.stringify(tpl, null, 2));
+};
+// Delete asks twice: the first click arms the button for a few seconds.
+let delT = null;
+function disarmDelete() { clearTimeout(delT); const b = $('ddel'); b.classList.remove('arm'); b.title = 'Delete document'; }
+$('ddel').onclick = async () => {
+  const b = $('ddel'), i = S.sel; if (i < 0) return;
+  if (!b.classList.contains('arm')) { b.classList.add('arm'); b.title = 'Click again to delete'; toast('Click delete again to confirm'); delT = setTimeout(disarmDelete, 3000); return; }
+  disarmDelete();
   try {
-    const r = await call('mongo/collections', { database: $('db').value });
-    r.collections.forEach(n => { const d = document.createElement('div'); d.className = 'coll'; d.textContent = n; d.title = n;
-      d.onclick = () => { $('sql').value = `SELECT * FROM ${/^\w+$/.test(n) ? n : '`' + n + '`'} LIMIT 100`; run(); }; box.append(d); });
-  } catch (e) { showError(e); }
+    await call('doc/delete', { ...target(), id: S.ids[i] });
+    S.rows[i].deleted = true; closeDetail(); rerender(applyView); toast('Document deleted');
+  } catch (e) { toast(msg(e), true); }
+};
+
+/* ---------- editor ---------- */
+const sqlEl = $('sql');
+const SQL_KW = new Set('select from where and or not in is like ilike regexp between order group by asc desc limit offset as distinct having join inner left right outer on union all case when then else end exists insert into values update set delete top cross using fetch next rows only'.split(' '));
+const SQL_LIT = new Set(['null', 'true', 'false']);
+const escHtml = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const SQL_TOKEN = /(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:[^'\\]|\\.|'')*'?|"(?:[^"\\]|\\.)*"?)|(`[^`]*`?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)(\s*\()?|([<>=!]=?|<>|[*,;()+\-/%])/g;
+function highlightSql(src) {
+  let out = '', last = 0, m;
+  SQL_TOKEN.lastIndex = 0;
+  while ((m = SQL_TOKEN.exec(src))) {
+    out += escHtml(src.slice(last, m.index)); last = SQL_TOKEN.lastIndex;
+    const [all, com, str, bq, num, word, paren, op] = m, wrap = (c, t) => `<span class="t-${c}">${escHtml(t)}</span>`;
+    if (com) out += wrap('com', com);
+    else if (str) out += wrap('str', str);
+    else if (bq) out += wrap('id', bq);
+    else if (num) out += wrap('num', num);
+    else if (word) {
+      const w = word.toLowerCase(), afterDot = src[m.index - 1] === '.';
+      out += !afterDot && SQL_KW.has(w) ? wrap('kw', word) : !afterDot && SQL_LIT.has(w) ? wrap('lit', word) : paren ? wrap('fn', word) : escHtml(word);
+      if (paren) out += escHtml(paren);
+    } else if (op) out += wrap('op', op);
+    else out += escHtml(all);
+  }
+  return out + escHtml(src.slice(last)) + '\n';
 }
-async function init() {
-  const r = await call('mongo/databases');
-  const sel = $('db'); sel.textContent = '';
-  r.databases.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.append(o); });
-  if (r.current) sel.value = r.current;
-  sel.onchange = loadCollections; await loadCollections();
+function syncGutter() {
+  const n = sqlEl.value.split('\n').length;
+  if ($('gutter').dataset.n != n) { $('gutter').textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n'); $('gutter').dataset.n = n; }
+  if ($('hl').dataset.v !== sqlEl.value) { $('hl').innerHTML = highlightSql(sqlEl.value); $('hl').dataset.v = sqlEl.value; }
+  $('gutter').scrollTop = sqlEl.scrollTop; $('hl').scrollTop = sqlEl.scrollTop; $('hl').scrollLeft = sqlEl.scrollLeft;
+}
+// Clause keywords start a new line, AND/OR are indented, keywords upper-cased; strings/comments untouched.
+function formatSql(src) {
+  const saved = [];
+  let s = src.replace(/--[^\n]*\n?|\/\*[\s\S]*?\*\/|'(?:[^'\\]|\\.|'')*'|"(?:[^"\\]|\\.)*"|`[^`]*`/g, x => `\u0000${saved.push(x) - 1}\u0000`);
+  s = s.split(';').map(stmt => {
+    let t = stmt.replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    t = t.replace(/(?<![.\w$])([A-Za-z_]+)(?![\w$])/g, w => SQL_KW.has(w.toLowerCase()) || SQL_LIT.has(w.toLowerCase()) ? w.toUpperCase() : w);
+    t = t.replace(/ (FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|OFFSET|SET|VALUES|(?:(?:INNER|LEFT|RIGHT)(?: OUTER)? )?JOIN)(?= |$)/g, '\n$1');
+    t = t.replace(/ (AND|OR) /g, (x, w, i) => /BETWEEN \S+$/.test(t.slice(0, i)) ? x : `\n  ${w} `);
+    return t;
+  }).filter(Boolean).join(';\n\n') + (/;\s*$/.test(src) ? ';' : '');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => saved[+i]);
+}
+function formatEditor() {
+  const f = formatSql(sqlEl.value); if (f === sqlEl.value) return;
+  sqlEl.focus(); sqlEl.select();
+  if (!document.execCommand('insertText', false, f)) sqlEl.value = f;
+  syncGutter(); saveSql();
+}
+$('fmt').onclick = formatEditor;
+function setSql(q) { sqlEl.value = q; syncGutter(); saveSql(); }
+function saveSql() { if (connectionId) store.set('sql:' + connectionId, sqlEl.value); }
+sqlEl.addEventListener('input', e => {
+  syncGutter(); saveSql();
+  const typed = e.inputType === 'insertText' && e.data;
+  if (typed && /[\w.$]$/.test(e.data)) acUpdate();
+  else if (typed === ' ' && /\b(from|join|into|update)\s$/i.test(sqlEl.value.slice(0, sqlEl.selectionStart))) acUpdate();
+  else if (AC.open && e.inputType && e.inputType.startsWith('delete')) acUpdate();
+  else acClose();
+});
+sqlEl.addEventListener('scroll', () => { syncGutter(); acClose(); });
+sqlEl.addEventListener('blur', () => setTimeout(acClose, 120));
+sqlEl.addEventListener('click', acClose);
+sqlEl.addEventListener('keydown', e => {
+  if (AC.open) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); acMove(e.key === 'ArrowDown' ? 1 : -1); return; }
+    if ((e.key === 'Enter' && !e.ctrlKey && !e.metaKey) || e.key === 'Tab') { e.preventDefault(); acAccept(AC.i); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); acClose(); return; }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') acClose();
+  }
+  if (e.ctrlKey && (e.key === ' ' || e.code === 'Space')) { e.preventDefault(); acUpdate(true); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); return; }
+  if (e.shiftKey && e.altKey && e.code === 'KeyF') { e.preventDefault(); formatEditor(); return; }
+  if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); document.execCommand('insertText', false, '  '); }
+});
+function currentSql() {
+  const { selectionStart: a, selectionEnd: b, value } = sqlEl;
+  let s = a !== b ? value.slice(a, b) : value;
+  if (a === b && s.includes(';')) { // run the statement under the cursor (or the last one before it)
+    const blank = t => !t.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, '').trim();
+    const parts = []; let from = 0;
+    for (const seg of value.split(';')) { parts.push({ from, to: from + seg.length, seg }); from += seg.length + 1; }
+    let k = parts.findIndex(p => a <= p.to);
+    while (k > 0 && blank(parts[k].seg)) k--;
+    s = parts[k].seg;
+  }
+  return s.trim().replace(/;\s*$/, '');
+}
+
+/* ---------- autocomplete ---------- */
+// Identifiers as the backend's MySQL-grammar parser reads them: odd names and keywords go in
+// backticks, and a backtick inside the name is doubled, so no character is lost.
+const qid = n => /^[A-Za-z_]\w*$/.test(n) && !SQL_KW.has(n.toLowerCase()) && !SQL_LIT.has(n.toLowerCase()) ? n : '`' + n.replace(/`/g, '``') + '`';
+const qpath = p => p.split('.').map(qid).join('.');
+// `FROM name` / `FROM \`odd``name\`` → the collection name.
+const FROM_RE = /\b(?:from|into|update)\s+(?:dbo\.)?(?:`((?:[^`]|``)+)`|\[([^\]]+)\]|([\w.\-]+))/i;
+const fromCollection = sql => { const m = sql.match(FROM_RE); return m ? (m[1] !== undefined ? m[1].replace(/``/g, '`') : m[2] !== undefined ? m[2] : m[3]) : undefined; };
+// Table aliases in FROM/JOIN: `orders o`, `customers AS c`, `[order details] d` → {alias: collection}.
+const NOT_ALIAS = new Set('on where join inner left right cross outer group order limit with using having set values'.split(' '));
+function tableAliases(sql) {
+  const out = {};
+  const re = /\b(?:from|join)\s+(?:dbo\.)?(?:`((?:[^`]|``)+)`|\[([^\]]+)\]|([\w.\-]+))(?:\s+(?:as\s+)?([A-Za-z_]\w*))?/gi;
+  for (const m of sql.matchAll(re)) {
+    const coll = m[1] !== undefined ? m[1].replace(/``/g, '`') : m[2] !== undefined ? m[2] : m[3];
+    out[coll] = coll;
+    if (m[4] && !NOT_ALIAS.has(m[4].toLowerCase())) out[m[4]] = coll;
+  }
+  return out;
+}
+const FN_LIST = ['COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'ObjectId', 'ISODate', 'DATE', 'NOW', 'GETDATE', 'UUID', 'JSON', 'LOWER', 'UPPER', 'LENGTH', 'LEN',
+  'CONCAT', 'SUBSTRING', 'LEFT', 'RIGHT', 'CHARINDEX', 'REPLACE', 'TRIM', 'COALESCE', 'IFNULL', 'ISNULL', 'IIF', 'ROUND', 'ABS',
+  'YEAR', 'MONTH', 'DAY', 'HOUR', 'DATEADD', 'DATEDIFF', 'DATEPART', 'SIZE', 'CAST', 'CONVERT'];
+const KW = ['SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'NOT', 'IN', 'LIKE', 'REGEXP', 'IS NULL', 'IS NOT NULL', 'NULL', 'BETWEEN',
+  'ORDER BY', 'GROUP BY', 'HAVING', 'DISTINCT', 'ASC', 'DESC', 'LIMIT', 'OFFSET', 'AS', 'TRUE', 'FALSE', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END',
+  'JOIN', 'INNER JOIN', 'LEFT JOIN', 'ON', 'EXISTS', 'TOP', 'OFFSET', 'FETCH NEXT',
+  'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'COUNT(*)', ...FN_LIST];
+const FN = new Set(FN_LIST);
+const KIND = { field: ['F', 'field'], alias: ['A', 'alias'], coll: ['C', 'collection'], kw: ['K', 'keyword'], fn: ['ƒ', 'function'] };
+const AGG_CALL = /\b(count|sum|avg|min|max)\s*\(/i;
+/** Clause of the cursor: the last clause keyword before it in the statement. */
+function clauseOf(head) {
+  const m = [...head.matchAll(/\b(select|from|where|group\s+by|order\s+by|having|set|values|limit|offset)\b/gi)].pop();
+  return m ? m[1].toLowerCase().replace(/\s+/, ' ') : null;
+}
+/** True when the cursor is inside COUNT( / SUM( / AVG( / MIN( / MAX(. */
+function insideAggregate(head) {
+  const open = [];
+  for (let i = 0; i < head.length; i++) {
+    if (head[i] === '(') open.push(/\b(count|sum|avg|min|max)\s*$/i.test(head.slice(0, i)));
+    else if (head[i] === ')') open.pop();
+  }
+  return open.includes(true);
+}
+/**
+ * Columns a grouped query outputs (the backend projects only these and the aggregates):
+ * GROUP BY's columns, or none for an aggregate without GROUP BY. Undefined when not grouped.
+ */
+function groupColumns(stmt) {
+  const g = stmt.match(/\bgroup\s+by\s+([\s\S]*?)(?=\b(?:order\s+by|having|limit|offset)\b|$)/i);
+  if (g) return g[1].split(',').map(c => c.trim().replace(/`((?:[^`]|``)*)`/g, (_, x) => x.replace(/``/g, '`'))).filter(Boolean);
+  const list = (stmt.match(/\bselect\s+([\s\S]*?)\bfrom\b/i) || [])[1] || '';
+  return AGG_CALL.test(list) ? [] : undefined;
+}
+const selectAliases = stmt => [...(((stmt.match(/\bselect\s+([\s\S]*?)\bfrom\b/i) || [])[1] || '').matchAll(/\bas\s+([A-Za-z_]\w*)/gi))].map(m => m[1]);
+const AC = { open: false, items: [], i: 0, ctx: null, mirror: null };
+const fieldCache = {};
+const fcKey = coll => connectionId + '/' + $('db').value + '/' + coll;
+function walkFields(o, prefix, set, depth) {
+  for (const k in o) {
+    const p = prefix + k, v = o[k]; set.add(p);
+    if (v && typeof v === 'object' && !Array.isArray(v) && depth < 3) { const ks = Object.keys(v); if (ks.length && ks[0][0] !== '$') walkFields(v, p + '.', set, depth + 1); }
+  }
+}
+// Mongo has no schema: sample documents to learn field names (cached per db/collection).
+function fieldsFor(coll) {
+  const key = fcKey(coll);
+  if (Array.isArray(fieldCache[key])) return fieldCache[key];
+  if (!fieldCache[key] && connectionId) {
+    fieldCache[key] = call('sql/execute', { sql: `SELECT * FROM ${qid(coll)} LIMIT 100`, database: $('db').value })
+      .then(r => { const set = new Set(); r.rows.forEach(row => walkFields(row, '', set, 0)); fieldCache[key] = [...set]; if (AC.open) acUpdate(AC.force); })
+      .catch(() => { fieldCache[key] = []; });
+  }
+  return [];
+}
+function acContext() {
+  const v = sqlEl.value, pos = sqlEl.selectionStart;
+  const tok = v.slice(0, pos).match(/[\w.$]*$/)[0], start = pos - tok.length;
+  const stStart = v.lastIndexOf(';', start - 1) + 1; let stEnd = v.indexOf(';', pos); if (stEnd < 0) stEnd = v.length;
+  const head = v.slice(stStart, start);
+  const prev = ((head.match(/(\w+)\s+$/) || [])[1] || '').toUpperCase();
+  const stmt = v.slice(stStart, start) + v.slice(pos, stEnd);
+  const coll = fromCollection(stmt);
+  return { tok, start, pos, prev, coll, tables: tableAliases(stmt), clause: clauseOf(head), groupCols: groupColumns(stmt), inAgg: insideAggregate(head), aliases: selectAliases(stmt) };
+}
+function acItems(ctx) {
+  const t = ctx.tok.toLowerCase(); let items = [];
+  if (ctx.prev === 'FROM' || ctx.prev === 'JOIN' || ctx.prev === 'INTO' || ctx.prev === 'UPDATE') items = S.allColls.map(n => ({ t: n, ins: qid(n), k: 'coll' }));
+  else {
+    // A grouped query outputs only its group columns and aggregates: in SELECT and ORDER BY
+    // (outside an aggregate call) any other field would come back empty or sort on nothing.
+    const restricted = ctx.groupCols && !ctx.inAgg && (ctx.clause === 'select' || ctx.clause === 'order by');
+    const dot = ctx.tok.indexOf('.'), alias = dot > 0 ? ctx.tok.slice(0, dot) : null;
+    if (alias && ctx.tables[alias]) {
+      // `o.` → fields of the table aliased o
+      fieldsFor(ctx.tables[alias]).forEach(f => { const t = alias + '.' + f; if (!restricted || ctx.groupCols.includes(t)) items.push({ t, ins: alias + '.' + qpath(f), k: 'field' }); });
+    } else {
+      if (ctx.coll) fieldsFor(ctx.coll).forEach(f => { if (!restricted || ctx.groupCols.includes(f)) items.push({ t: f, ins: qpath(f), k: 'field' }); });
+      Object.keys(ctx.tables).forEach(a => { if (a !== ctx.tables[a] || Object.keys(ctx.tables).length > 1) items.push({ t: a, ins: a + '.', k: 'alias' }); });
+    }
+    if (ctx.groupCols && ctx.clause === 'order by') ctx.aliases.forEach(a => items.push({ t: a, ins: a, k: 'alias' }));
+    const lower = ctx.tok && ctx.tok === ctx.tok.toLowerCase();
+    KW.forEach(w => { const s = lower ? w.toLowerCase() : w; items.push(FN.has(w) ? { t: s, ins: s + '(', k: 'fn' } : { t: s, ins: s + ' ', k: 'kw' }); });
+  }
+  if (!t) return items.slice(0, 80);
+  const pre = [], sub = [];
+  items.forEach(i => { const x = i.t.toLowerCase(); if (x === t) return; if (x.startsWith(t)) pre.push(i); else if (x.includes(t)) sub.push(i); });
+  return pre.concat(sub).slice(0, 80);
+}
+function caretXY() {
+  const m = AC.mirror || (AC.mirror = document.body.appendChild(el('div'))), cs = getComputedStyle(sqlEl);
+  m.style.cssText = 'position:absolute;visibility:hidden;top:0;left:-9999px;white-space:pre;overflow:hidden';
+  ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'tabSize', 'paddingTop', 'paddingLeft', 'paddingRight', 'boxSizing'].forEach(p => m.style[p] = cs[p]);
+  m.style.width = sqlEl.clientWidth + 'px';
+  m.textContent = sqlEl.value.slice(0, AC.ctx.start);
+  const s = el('span', null, '​'); m.append(s);
+  const a = sqlEl.getBoundingClientRect(), b = sqlEl.closest('.editor').getBoundingClientRect();
+  return { x: s.offsetLeft - sqlEl.scrollLeft + a.left - b.left, y: s.offsetTop - sqlEl.scrollTop + a.top - b.top + s.offsetHeight };
+}
+function acUpdate(force) {
+  const ctx = acContext();
+  AC.force = force;
+  if (!ctx.tok && !force && !['FROM', 'JOIN', 'INTO', 'UPDATE'].includes(ctx.prev)) return acClose();
+  const items = acItems(ctx);
+  if (!items.length) return acClose();
+  AC.items = items; AC.ctx = ctx; AC.i = 0; AC.open = true;
+  const box = $('ac'); box.textContent = '';
+  const t = ctx.tok.toLowerCase();
+  items.forEach((it, i) => {
+    const row = el('div', 'ai' + (i === 0 ? ' on' : ''));
+    const [ic, kd] = KIND[it.k];
+    row.append(el('span', 'ic ' + it.k, ic));
+    const nm = el('span', 'nm'), at = t ? it.t.toLowerCase().indexOf(t) : -1;
+    if (at >= 0) { nm.append(it.t.slice(0, at), el('b', null, it.t.slice(at, at + t.length)), it.t.slice(at + t.length)); } else nm.textContent = it.t;
+    nm.title = it.t; row.append(nm, el('span', 'kd', kd));
+    row.onmousedown = e => { e.preventDefault(); acAccept(i); };
+    box.append(row);
+  });
+  if (ctx.coll && ctx.prev !== 'FROM' && !Array.isArray(fieldCache[fcKey(ctx.coll)])) box.append(el('div', 'hint', `Loading fields of ${ctx.coll}…`));
+  box.hidden = false;
+  const { x, y } = caretXY(), ed = sqlEl.closest('.editor');
+  box.style.left = Math.max(0, Math.min(x - 8, ed.clientWidth - box.offsetWidth - 4)) + 'px';
+  box.style.top = y + 4 + 'px';
+}
+function acMove(d) {
+  const rows = $('ac').querySelectorAll('.ai');
+  rows[AC.i].classList.remove('on'); AC.i = (AC.i + d + rows.length) % rows.length;
+  rows[AC.i].classList.add('on'); rows[AC.i].scrollIntoView({ block: 'nearest' });
+}
+function acAccept(i) {
+  const it = AC.items[i], { start, pos } = acContext(); acClose(); if (!it) return;
+  sqlEl.focus(); sqlEl.setSelectionRange(start, pos);
+  if (!document.execCommand('insertText', false, it.ins)) sqlEl.setRangeText(it.ins, start, pos, 'end');
+  syncGutter(); saveSql();
+}
+function acClose() { AC.open = false; AC.force = false; $('ac').hidden = true; }
+
+/* ---------- history ---------- */
+function pushHistory(q) { const h = store.get('history', []).filter(x => x !== q); h.unshift(q); store.set('history', h.slice(0, 40)); }
+$('histbtn').onclick = e => {
+  e.stopPropagation();
+  const p = $('hist'); if (!p.hidden) { p.hidden = true; return; }
+  p.textContent = '';
+  const h = store.get('history', []);
+  p.append(el('div', 'ph', 'Recent queries'));
+  if (!h.length) p.append(el('div', 'none', 'No queries yet'));
+  h.forEach(q => { const it = el('div', 'it', q.replace(/\s+/g, ' ')); it.title = q; it.onclick = () => { setSql(q); p.hidden = true; sqlEl.focus(); }; p.append(it); });
+  p.hidden = false;
+};
+document.addEventListener('click', e => { if (!e.target.closest('#hist')) $('hist').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('hist').hidden = true; closeDetail(); } });
+
+/* ---------- splitter ---------- */
+(() => {
+  const ed = document.querySelector('.editor'), sp = $('split');
+  const h = store.get('editorH', 160); ed.style.height = h + 'px';
+  sp.onmousedown = e => {
+    e.preventDefault(); sp.classList.add('drag');
+    const y0 = e.clientY, h0 = ed.offsetHeight;
+    const mv = ev => { ed.style.height = Math.max(70, Math.min(window.innerHeight - 160, h0 + ev.clientY - y0)) + 'px'; };
+    const up = () => { sp.classList.remove('drag'); removeEventListener('mousemove', mv); removeEventListener('mouseup', up); store.set('editorH', ed.offsetHeight); };
+    addEventListener('mousemove', mv); addEventListener('mouseup', up);
+  };
+})();
+
+/* ---------- run ---------- */
+async function run() {
+  const q = currentSql();
+  if (!q || S.running) return;
+  S.running = true; $('run').disabled = true; $('runlbl').textContent = 'Running';
+  $('runic').style.display = 'none';
+  const sp = el('span', 'spin'); $('run').prepend(sp);
+  setStat(['Running…']);
+  const t0 = performance.now();
+  try {
+    const r = await call('sql/execute', { sql: q, database: $('db').value });
+    pushHistory(q);
+    if (r.message !== undefined && r.affected !== undefined) { delete fieldCache[fcKey(r.plan.collection)]; showWrite(r, performance.now() - t0); }
+    else load(r, performance.now() - t0);
+    markActive(fromCollection(q) || null);
+  } catch (e) { setStat([fmtMs(performance.now() - t0) + ' · failed']); S.plan = null; showError(e); }
+  finally { S.running = false; $('run').disabled = false; $('runlbl').textContent = 'Run'; sp.remove(); $('runic').style.display = ''; }
 }
 $('run').onclick = run;
-$('sql').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
-if (!bridge) showError('DBX Host Bridge unavailable');
+
+/* ---------- sidebar ---------- */
+const collIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>';
+let active = null;
+const CHEV = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m9 6 6 6-6 6"/></svg>';
+const DBIC = '<svg class="db" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>';
+function renderCrumb() {
+  const c = $('crumb'); c.innerHTML = DBIC; c.append(el('b', null, $('db').value || '—'));
+  if (active) { c.insertAdjacentHTML('beforeend', CHEV + collIcon); c.append(el('b', null, active)); }
+}
+function markActive(n) { active = n; document.querySelectorAll('.coll').forEach(x => x.classList.toggle('active', x.dataset.n === n)); renderCrumb(); }
+function renderColls() {
+  const f = $('cfilter').value.trim().toLowerCase(), box = $('colls'); box.textContent = '';
+  const list = S.allColls.filter(n => n.toLowerCase().includes(f));
+  $('ccount').textContent = f ? `${list.length} / ${S.allColls.length}` : String(S.allColls.length || 0);
+  if (!list.length) { box.append(el('div', 'side-empty', S.allColls.length ? `No collection matches “${f}”` : 'This database has no collections')); return; }
+  list.forEach(n => {
+    const d = el('div', 'coll' + (n === active ? ' active' : '')); d.dataset.n = n; d.title = n;
+    d.innerHTML = collIcon;
+    const label = el('span'), at = f ? n.toLowerCase().indexOf(f) : -1;
+    if (at >= 0) label.append(n.slice(0, at), el('mark', null, n.slice(at, at + f.length)), n.slice(at + f.length)); else label.textContent = n;
+    d.append(label);
+    d.onclick = () => { setSql(`SELECT * FROM ${qid(n)} LIMIT 100`); run(); };
+    box.append(d);
+  });
+}
+$('cfilter').oninput = renderColls;
+async function loadCollections() {
+  store.set('db:' + connectionId, $('db').value);
+  $('colls').textContent = ''; for (let i = 0; i < 6; i++) $('colls').append(el('div', 'skel'));
+  renderCrumb();
+  try { S.allColls = (await call('mongo/collections', { database: $('db').value })).collections || []; renderColls(); if (!S.plan) showEmpty(); }
+  catch (e) { S.allColls = []; renderColls(); showError(e); }
+}
+$('refresh').onclick = () => { for (const k in fieldCache) delete fieldCache[k]; loadCollections(); };
+async function init() {
+  setConn('', 'Connecting…');
+  let r;
+  try { r = await call('mongo/databases'); } catch (e) { setConn('err', 'Not connected'); throw e; }
+  setConn('ok', 'Connected');
+  const sel = $('db'); sel.textContent = '';
+  r.databases.forEach(n => { const o = el('option', null, n); o.value = n; sel.append(o); });
+  const saved = store.get('db:' + connectionId, null);
+  sel.value = saved && r.databases.includes(saved) ? saved : (r.current || r.databases[0] || '');
+  sel.onchange = () => { active = null; loadCollections(); };
+  const s = store.get('sql:' + connectionId, ''); if (s) setSql(s);
+  await loadCollections();
+}
+
+S.tab = store.get('tab', 'table'); syncGutter(); renderCrumb(); showEmpty();
+if (!bridge) { setConn('err', 'Host bridge unavailable'); showError('DBX Host Bridge unavailable'); }
 else {
   const start = () => { connectionId = bridge.context && bridge.context.connectionId; if (connectionId) init().catch(showError); };
   bridge.ready.then(start, showError); bridge.onContext && bridge.onContext(start);

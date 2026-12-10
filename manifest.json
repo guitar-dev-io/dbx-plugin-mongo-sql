@@ -3,9 +3,9 @@
   "manifest_version": 1,
   "id": "io.local.mongo-sql",
   "name": "Mongo SQL",
-  "version": "0.0.1",
+  "version": "0.0.6",
   "publisher": "local",
-  "description": "Write SQL against MongoDB connections; SQL is translated to find/aggregate.",
+  "description": "Query and modify MongoDB with SQL: SELECT becomes find/aggregate, INSERT/UPDATE/DELETE become insertMany/updateMany/deleteMany.",
   "engines": {
     "dbx": ">=0.6.59",
     "host_api": "1"

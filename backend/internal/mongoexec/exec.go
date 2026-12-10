@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/local/dbx-plugin-mongo-sql/internal/sqlmongo"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -16,6 +17,9 @@ import (
 
 // DefaultLimit caps unbounded queries so a stray SELECT * cannot flood the UI.
 const DefaultLimit = 1000
+
+// MaxSubqueryRows bounds an uncorrelated subquery, whose values are inlined into the query.
+const MaxSubqueryRows = 100000
 
 // Conn is a live MongoDB connection plus its default database.
 type Conn struct {
@@ -28,6 +32,11 @@ type Result struct {
 	Rows      []map[string]any `json:"rows"`
 	Truncated bool             `json:"truncated"`
 	Plan      *sqlmongo.Plan   `json:"plan"`
+	// Ids are the rows' _id values when the query did not select _id (so rows stay editable).
+	Ids []any `json:"ids,omitempty"`
+	// Affected and Message are set for INSERT/UPDATE/DELETE.
+	Affected *int64 `json:"affected,omitempty"`
+	Message  string `json:"message,omitempty"`
 }
 
 func Connect(ctx context.Context, uri, database string) (*Conn, error) {
@@ -90,64 +99,55 @@ func (c *Conn) Execute(ctx context.Context, db string, plan *sqlmongo.Plan) (*Re
 	if db == "" {
 		db = c.Database
 	}
+	if plan.Database != "" {
+		db = plan.Database
+	}
 	if db == "" {
 		return nil, fmt.Errorf("no database selected: choose one, or include it in the connection string path")
 	}
-	coll := c.Client.Database(db).Collection(plan.Collection)
-	var cur *mongo.Cursor
-	var err error
-	capped := false
-	switch plan.Kind {
-	case "find":
-		filter := any(bson.D{})
-		if len(plan.Filter) > 0 {
-			filter = plan.Filter
-		}
-		limit := plan.Limit
-		if limit == 0 || limit > DefaultLimit {
-			limit, capped = DefaultLimit, plan.Limit == 0 || plan.Limit > DefaultLimit
-		}
-		opts := options.Find().SetLimit(limit)
-		if plan.Skip > 0 {
-			opts.SetSkip(plan.Skip)
-		}
-		if len(plan.Projection) > 0 {
-			opts.SetProjection(plan.Projection)
-		}
-		if len(plan.Sort) > 0 {
-			var sorts bson.D
-			for _, s := range plan.Sort {
-				for k, v := range s {
-					sorts = append(sorts, bson.E{Key: k, Value: v})
-				}
+	shown := plan
+	if len(plan.Subqueries) > 0 {
+		vals := make([][]any, 0, len(plan.Subqueries))
+		for i, sp := range plan.Subqueries {
+			v, err := c.values(ctx, db, sp.Bind(vals))
+			if err != nil {
+				return nil, fmt.Errorf("subquery %d: %w", i+1, err)
 			}
-			opts.SetSort(sorts)
+			vals = append(vals, v)
 		}
-		cur, err = coll.Find(ctx, filter, opts)
-	case "aggregate":
-		pipeline := make([]any, 0, len(plan.Pipeline)+1)
-		hasLimit := false
-		for _, st := range plan.Pipeline {
-			if _, ok := st["$limit"]; ok {
-				hasLimit = true
-			}
-			pipeline = append(pipeline, st)
-		}
-		if !hasLimit {
-			pipeline = append(pipeline, bson.D{{Key: "$limit", Value: int64(DefaultLimit)}})
-			capped = true
-		}
-		cur, err = coll.Aggregate(ctx, pipeline)
-	default:
-		return nil, fmt.Errorf("unknown plan kind %q", plan.Kind)
+		plan = plan.Bind(vals)
 	}
+	coll := c.Client.Database(db).Collection(plan.Collection)
+	if plan.IsWrite() {
+		res, err := write(ctx, coll, plan)
+		if res != nil {
+			res.Plan = shown
+		}
+		return res, err
+	}
+	// SELECT a, b hides _id; fetch it anyway so the grid can edit the rows.
+	hideID := false
+	if plan.Kind == "find" && plan.Projection != nil && plan.Projection["_id"] == 0 {
+		cp := *plan
+		cp.Projection = sqlmongo.Doc{}
+		for k, v := range plan.Projection {
+			cp.Projection[k] = v
+		}
+		cp.Projection["_id"] = 1
+		plan, hideID = &cp, true
+	}
+	cur, capped, err := read(ctx, coll, plan, DefaultLimit)
 	if err != nil {
 		return nil, err
 	}
 	defer cur.Close(ctx)
 
-	res := &Result{Plan: plan, Rows: []map[string]any{}, Columns: []string{}}
+	res := &Result{Plan: shown, Rows: []map[string]any{}, Columns: []string{}}
 	seen := map[string]bool{}
+	if hideID {
+		seen["_id"] = true
+		res.Ids = []any{}
+	}
 	for cur.Next(ctx) {
 		raw, err := bson.MarshalExtJSON(cur.Current, false, false)
 		if err != nil {
@@ -162,6 +162,10 @@ func (c *Conn) Execute(ctx context.Context, db string, plan *sqlmongo.Plan) (*Re
 				seen[k] = true
 				res.Columns = append(res.Columns, k)
 			}
+		}
+		if hideID {
+			res.Ids = append(res.Ids, row["_id"])
+			delete(row, "_id")
 		}
 		res.Rows = append(res.Rows, row)
 	}
@@ -179,6 +183,157 @@ func (c *Conn) Execute(ctx context.Context, db string, plan *sqlmongo.Plan) (*Re
 	}
 	res.Truncated = capped && len(res.Rows) >= DefaultLimit
 	return res, nil
+}
+
+// read runs a find or aggregate plan returning at most max documents; capped reports
+// that the limit was imposed here rather than by the query.
+func read(ctx context.Context, coll *mongo.Collection, plan *sqlmongo.Plan, max int64) (cur *mongo.Cursor, capped bool, err error) {
+	switch plan.Kind {
+	case "find":
+		filter := any(bson.D{})
+		if len(plan.Filter) > 0 {
+			filter = plan.Filter
+		}
+		limit := plan.Limit
+		if limit == 0 || limit > max {
+			limit, capped = max, true
+		}
+		opts := options.Find().SetLimit(limit)
+		if plan.Skip > 0 {
+			opts.SetSkip(plan.Skip)
+		}
+		if len(plan.Projection) > 0 {
+			opts.SetProjection(plan.Projection)
+		}
+		if len(plan.Sort) > 0 {
+			opts.SetSort(plan.Sort)
+		}
+		cur, err = coll.Find(ctx, filter, opts)
+	case "aggregate":
+		pipeline := make([]any, 0, len(plan.Pipeline)+1)
+		hasLimit := false
+		for _, st := range plan.Pipeline {
+			if _, ok := st["$limit"]; ok {
+				hasLimit = true
+			}
+			pipeline = append(pipeline, st)
+		}
+		if !hasLimit {
+			pipeline = append(pipeline, bson.D{{Key: "$limit", Value: max}})
+			capped = true
+		}
+		cur, err = coll.Aggregate(ctx, pipeline)
+	default:
+		err = fmt.Errorf("unknown plan kind %q", plan.Kind)
+	}
+	return cur, capped, err
+}
+
+// values runs an uncorrelated subquery and returns its output column, one value per row.
+func (c *Conn) values(ctx context.Context, db string, plan *sqlmongo.Plan) ([]any, error) {
+	if plan.Database != "" {
+		db = plan.Database
+	}
+	cur, _, err := read(ctx, c.Client.Database(db).Collection(plan.Collection), plan, MaxSubqueryRows+1)
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+	var out []any
+	for cur.Next(ctx) {
+		if len(out) == MaxSubqueryRows {
+			return nil, fmt.Errorf("returned more than %d rows; narrow it with WHERE, or use JOIN", MaxSubqueryRows)
+		}
+		var v any
+		if plan.Column != "" {
+			if rv, err := cur.Current.LookupErr(strings.Split(plan.Column, ".")...); err == nil {
+				if err := rv.Unmarshal(&v); err != nil {
+					return nil, err
+				}
+			}
+		}
+		out = append(out, v)
+	}
+	if err := cur.Err(); err != nil {
+		return nil, err
+	}
+	if len(out) == 0 && len(plan.EmptyRow) > 0 {
+		out = append(out, plan.EmptyRow[plan.Column])
+	}
+	return out, nil
+}
+
+func write(ctx context.Context, coll *mongo.Collection, plan *sqlmongo.Plan) (*Result, error) {
+	filter := any(bson.D{})
+	if len(plan.Filter) > 0 {
+		filter = plan.Filter
+	}
+	var row map[string]any
+	var n int64
+	var msg string
+	switch plan.Kind {
+	case "insert":
+		docs := make([]any, len(plan.Documents))
+		for i, d := range plan.Documents {
+			docs[i] = d
+		}
+		r, err := coll.InsertMany(ctx, docs)
+		if err != nil {
+			return nil, err
+		}
+		n = int64(len(r.InsertedIDs))
+		ids := make([]any, 0, len(r.InsertedIDs))
+		for _, id := range r.InsertedIDs {
+			if oid, ok := id.(bson.ObjectID); ok {
+				ids = append(ids, map[string]any{"$oid": oid.Hex()})
+			} else {
+				ids = append(ids, id)
+			}
+		}
+		row = map[string]any{"inserted": n, "insertedIds": ids}
+		msg = plural(n, "document") + " inserted"
+	case "update":
+		var r *mongo.UpdateResult
+		var err error
+		if plan.Multi {
+			r, err = coll.UpdateMany(ctx, filter, plan.Update)
+		} else {
+			r, err = coll.UpdateOne(ctx, filter, plan.Update)
+		}
+		if err != nil {
+			return nil, err
+		}
+		n = r.ModifiedCount
+		row = map[string]any{"matched": r.MatchedCount, "modified": r.ModifiedCount}
+		msg = fmt.Sprintf("%s matched, %d modified", plural(r.MatchedCount, "document"), r.ModifiedCount)
+	case "delete":
+		var r *mongo.DeleteResult
+		var err error
+		if plan.Multi {
+			r, err = coll.DeleteMany(ctx, filter)
+		} else {
+			r, err = coll.DeleteOne(ctx, filter)
+		}
+		if err != nil {
+			return nil, err
+		}
+		n = r.DeletedCount
+		row = map[string]any{"deleted": n}
+		msg = plural(n, "document") + " deleted"
+	}
+	cols := make([]string, 0, len(row))
+	for k := range row {
+		cols = append(cols, k)
+	}
+	sort.Strings(cols)
+	return &Result{Plan: plan, Columns: cols, Rows: []map[string]any{row}, Affected: &n, Message: msg}, nil
+}
+
+func plural(n int64, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+	return fmt.Sprintf("%d %ss", n, word)
 }
 
 func keyNames(doc bson.Raw) []string {
