@@ -88,7 +88,7 @@ function renderTab() {
   if (!S.plan) return;
   $('rbar').hidden = false;
   const tableish = S.tab !== 'query' && S.tab !== 'plan' && !S.write;
-  ['rfilterBox', 'rinfo', 'cpjson', 'cpcsv', 'dispbtn'].forEach(id => { $(id).style.visibility = tableish ? '' : 'hidden'; });
+  ['rfilterBox', 'rinfo', 'cpjson', 'cpcsv', 'dispbtn', 'exportbtn'].forEach(id => { $(id).style.visibility = tableish ? '' : 'hidden'; });
   $('insbtn').hidden = !(tableish && canInsert());
   if (S.write && S.tab !== 'query' && S.tab !== 'plan') renderWrite();
   else if (S.tab === 'table') renderTable();

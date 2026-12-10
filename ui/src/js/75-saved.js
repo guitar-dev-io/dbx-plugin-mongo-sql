@@ -1,10 +1,10 @@
 /* ---------- saved queries ---------- */
 // [{ name, sql }], kept per connection. Saving under an existing name replaces that query.
 const savedList = () => store.get('saved', []);
-function askName(initial) {
+function askName(initial, title = 'Save query') {
   return new Promise(resolve => {
     const back = el('div', 'modal'), box = el('div', 'mbox small'), head = el('div', 'mhead');
-    head.append(el('b', null, 'Save query'));
+    head.append(el('b', null, title));
     const row = el('div', 'mrow'), inp = el('input'); inp.value = initial; inp.placeholder = 'Name'; inp.spellcheck = false;
     row.append(el('label', null, 'Name'), inp);
     const foot = el('div', 'dfoot'), cancel = el('button', 'ghost', 'Cancel'), ok = el('button', 'acc', 'Save');

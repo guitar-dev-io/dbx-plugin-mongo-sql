@@ -333,3 +333,51 @@ func preserve(old, v any) any {
 	}
 	return v
 }
+
+// SetFieldScope sets path on many documents of a collection at once. scope is "all",
+// "has" (documents that already have the field) or "missing" (documents that do not).
+// The value is stored as given (no type coercion). It returns how many documents matched
+// and how many changed.
+func (c *Conn) SetFieldScope(ctx context.Context, db, coll, path string, value any, scope string) (matched, modified int64, err error) {
+	if path == "" || path == "_id" {
+		return 0, 0, fmt.Errorf("_id cannot be edited")
+	}
+	filter := bson.D{}
+	switch scope {
+	case "all":
+	case "has":
+		filter = bson.D{{Key: path, Value: bson.D{{Key: "$exists", Value: true}}}}
+	case "missing":
+		filter = bson.D{{Key: path, Value: bson.D{{Key: "$exists", Value: false}}}}
+	default:
+		return 0, 0, fmt.Errorf("unknown scope %q", scope)
+	}
+	col, err := c.collection(db, coll)
+	if err != nil {
+		return 0, 0, err
+	}
+	r, err := col.UpdateMany(ctx, filter, bson.D{{Key: "$set", Value: bson.D{{Key: path, Value: value}}}})
+	if err != nil {
+		return 0, 0, err
+	}
+	return r.MatchedCount, r.ModifiedCount, nil
+}
+
+// CountScope counts the documents SetFieldScope would match.
+func (c *Conn) CountScope(ctx context.Context, db, coll, path, scope string) (int64, error) {
+	filter := bson.D{}
+	switch scope {
+	case "all":
+	case "has":
+		filter = bson.D{{Key: path, Value: bson.D{{Key: "$exists", Value: true}}}}
+	case "missing":
+		filter = bson.D{{Key: path, Value: bson.D{{Key: "$exists", Value: false}}}}
+	default:
+		return 0, fmt.Errorf("unknown scope %q", scope)
+	}
+	col, err := c.collection(db, coll)
+	if err != nil {
+		return 0, err
+	}
+	return col.CountDocuments(ctx, filter)
+}

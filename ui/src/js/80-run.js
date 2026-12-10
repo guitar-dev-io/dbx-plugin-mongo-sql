@@ -9,6 +9,7 @@ async function run() {
   const t0 = performance.now();
   try {
     const r = await call('sql/execute', { sql: q, database: $('db').value });
+    S.lastSql = q; S.lastDb = $('db').value;
     pushHistory(q);
     if (r.message !== undefined && r.affected !== undefined) { delete fieldCache[fcKey(r.plan.collection)]; showWrite(r, performance.now() - t0); }
     else load(r, performance.now() - t0);

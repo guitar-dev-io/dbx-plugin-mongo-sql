@@ -41,7 +41,11 @@ function openValueDialog(td) {
   line('Field', field);
   line('Type', sel);
   const ta = el('textarea'); ta.value = init; ta.spellcheck = false;
-  line('Value', ta); form.lastChild.classList.add('grow'); form.children[form.children.length - 2].classList.add('top');
+  line('Value', ta); form.lastChild.classList.add('grow'); form.children[form.children.length - 2].classList.add('vtop');
+  const scope = el('select');
+  [['one', 'Current document only'], ['all', 'All documents in collection'], ['has', 'All documents in collection that have this field'], ['missing', 'All documents in collection that do not have this field']]
+    .forEach(([v, l]) => { const o = el('option', null, l); o.value = v; scope.append(o); });
+  line('Apply to', scope);
   const hint = el('div', 'hint'), foot = el('div', 'dfoot'), m = el('span', 'msg');
   const cancel = el('button', 'ghost', 'Cancel'), save = el('button', 'acc', 'Save');
   foot.append(m, cancel, save); box.append(head, form, hint, foot); back.append(box); document.body.append(back);
@@ -53,6 +57,7 @@ function openValueDialog(td) {
   const sync = () => { ta.disabled = sel.value === 'null'; hint.textContent = (hints[sel.value] || 'Stored as ' + sel.options[sel.selectedIndex].text + '.') + '  ⌘↵ to save, Esc to cancel.'; };
   let prev = sel.value;
   sel.onchange = () => {
+    disarm();
     // carry the text across where it has an obvious meaning
     if (sel.value === 'bool') ta.value = /^(false|0|)$/i.test(ta.value.trim()) ? 'false' : 'true';
     else if (sel.value === 'json' && prev !== 'json' && ta.value.trim() && !/^[\[{]/.test(ta.value.trim())) { try { JSON.parse(ta.value); } catch { ta.value = JSON.stringify(ta.value); } }
@@ -62,12 +67,36 @@ function openValueDialog(td) {
   const close = () => back.remove();
   const submit = async () => {
     let value;
+    if (scope.value !== 'one' && sel.value === 'auto') { m.className = 'msg'; m.textContent = 'Pick an explicit type to apply to several documents'; return; }
     try { value = typedValue(sel.value, c, ta.value); } catch (e) { m.className = 'msg'; m.textContent = msg(e); return; }
+    if (scope.value !== 'one') return submitMany(value);
     save.disabled = true; m.className = 'msg ok'; m.textContent = 'Saving…';
     try {
       const res = await call('doc/set', { ...target(), id: S.ids[i], path: col, value, keepType: sel.value === 'auto' });
       close(); replaceRow(i, res.doc); toast(`Saved ${col}`); if (S.sel === i) openDetail(i);
     } catch (e) { m.className = 'msg'; m.textContent = 'Not saved: ' + msg(e); m.title = msg(e); save.disabled = false; }
+  };
+  // Several documents: count first, ask for a second click, then update and reload the query.
+  let armed = null;
+  const disarm = () => { armed = null; save.textContent = 'Save'; save.classList.remove('danger'); };
+  scope.onchange = () => { disarm(); m.textContent = ''; };
+  const submitMany = async value => {
+    const base = { ...target(), id: S.ids[i], path: col, value, scope: scope.value };
+    try {
+      if (armed !== value + scope.value) {
+        save.disabled = true; m.className = 'msg ok'; m.textContent = 'Counting…';
+        const n = (await call('doc/set', { ...base, dryRun: true })).matched;
+        save.disabled = false;
+        if (!n) { m.className = 'msg'; m.textContent = 'No document matches'; return; }
+        armed = value + scope.value; save.textContent = `Update ${nf(n)} document${n === 1 ? '' : 's'}`; save.classList.add('danger');
+        m.className = 'msg'; m.textContent = `This changes “${col}” in ${nf(n)} document${n === 1 ? '' : 's'}. Click again to confirm.`;
+        return;
+      }
+      save.disabled = true; m.className = 'msg ok'; m.textContent = 'Updating…';
+      const r = await call('doc/set', base);
+      close(); toast(`Updated ${nf(r.modified)} of ${nf(r.matched)} documents`);
+      S.editing = null; await run();
+    } catch (e) { m.className = 'msg'; m.textContent = 'Not saved: ' + msg(e); save.disabled = false; disarm(); }
   };
   cancel.onclick = close; save.onclick = submit;
   back.addEventListener('keydown', e => {

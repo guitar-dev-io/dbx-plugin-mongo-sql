@@ -1,0 +1,161 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "STATUS.md"]
+  pull_request:
+    paths-ignore: ["**.md", "STATUS.md"]
+  workflow_dispatch:
+
+# A newer push to the same branch or PR replaces the run in progress. Tag runs are never cancelled.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+env:
+  GOFLAGS: -mod=readonly
+
+jobs:
+  check:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: UI scripts parse
+        run: for f in ui/src/js/*.js ui/build.mjs; do node --check "$f"; done
+
+      - name: UI bundle is up to date
+        run: |
+          node ui/build.mjs
+          git diff --exit-code -- ui/dist || {
+            echo "::error::ui/dist/index.html is stale. Run 'make ui' and commit it."
+            exit 1
+          }
+
+      - name: gofmt
+        working-directory: backend
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then echo "::error::gofmt needed:"; echo "$out"; exit 1; fi
+
+      - name: go vet
+        working-directory: backend
+        run: go vet ./...
+
+      - name: go test (unit and MongoDB integration)
+        working-directory: backend
+        env:
+          MONGO_TEST_URI: mongodb://127.0.0.1:27017
+        run: go test -count=1 -race ./...
+
+  package:
+    name: Package (${{ matrix.name }})
+    needs: check
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm64, os: macos-14 }
+          - { name: macos-x64, os: macos-15-intel }
+          - { name: linux-x64, os: ubuntu-latest }
+          - { name: windows-x64, os: windows-latest }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bundle the UI
+        run: node ui/build.mjs
+
+      # The CLI builds a native sidecar for the machine it runs on, so each OS packages itself.
+      - name: Package
+        shell: bash
+        run: npx --yes @dbx-app/plugin-cli package . --output-dir dist
+
+      - name: Check the package
+        shell: bash
+        run: |
+          find dist -maxdepth 1 -type f -exec ls -l {} +
+          test "$(find dist -maxdepth 1 -name '*.dbxp' | wc -l)" -eq 1
+          test "$(find dist -maxdepth 1 -name '*.artifact.json' | wc -l)" -eq 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dbxp-${{ matrix.name }}
+          path: |
+            dist/*.dbxp
+            dist/*.artifact.json
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches manifest version
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          have="$(node -p "require('./manifest.json').version")"
+          if [ "$want" != "$have" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match manifest.json version $have"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: artifacts
+        run: sha256sum -- *.dbxp > SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/*.dbxp
+            artifacts/*.artifact.json
+            artifacts/SHA256SUMS
+          generate_release_notes: true
+          fail_on_unmatched_files: true

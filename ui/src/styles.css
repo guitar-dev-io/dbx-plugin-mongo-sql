@@ -253,10 +253,41 @@ td.rn{cursor:pointer}td.rn:hover{color:var(--acc)}
 .mrow{display:flex;align-items:center;gap:12px;padding:14px}
 .mrow label{width:64px;color:var(--mut);font-size:12.5px}
 .mrow input,.mrow select{flex:1;min-width:0}
-.mform{flex:1;min-height:0;display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto auto auto 1fr;gap:12px 14px;padding:16px 18px;align-items:center}
+.mform{flex:1;min-height:0;display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto auto auto 1fr auto;gap:12px 14px;padding:16px 18px;align-items:center}
 .mform>label{color:var(--mut);font-size:12.5px}
-.mform>label.top{align-self:start;padding-top:8px}
+.mform>label.vtop{align-self:start;padding-top:8px}
 .mform .parent{font-family:var(--mono)}
 .mform input,.mform select{width:100%;padding:6px 10px;font:inherit}
 .mform input[readonly]{background:var(--bg2);color:var(--mut)}
 .mform textarea{width:100%;height:100%;min-height:0;border:1px solid var(--line2);border-radius:8px;background:var(--bg2)}
+button.acc.danger{background:var(--err);border-color:var(--err)}
+.mbox.xbox{width:min(860px,100%);height:min(640px,100%)}
+.xbody{display:grid;grid-template-columns:240px 1fr;gap:0;min-height:0;flex:1;border-bottom:1px solid var(--line)}
+.xfields{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.xfh{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12px}
+.xfh .mut{color:var(--mut)}
+.xflist{overflow:auto;padding:0 6px 8px;flex:1}
+.xf{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;font:12px var(--mono);cursor:pointer}
+.xf:hover{background:var(--acc-soft)}
+.xopts{display:grid;grid-template-columns:90px 1fr;gap:10px 12px;padding:14px 16px;align-content:start;overflow:auto}
+.xopts .xl{color:var(--mut);font-size:12.5px;align-self:center}
+.xopts select,.xopts input:not([type=checkbox]){width:100%;padding:5px 8px;font:inherit}
+.xchecks{display:flex;flex-direction:column;gap:6px}
+.xc{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.xph{padding:6px 14px;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;background:var(--bg2)}
+.xprev{height:130px;flex:none;width:100%;border:0;border-bottom:1px solid var(--line);resize:none;outline:none;padding:8px 14px;font:11.5px/1.5 var(--mono);background:var(--bg);color:var(--fg);white-space:pre}
+.mform input,.mform select{border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--fg);outline:0}
+.mform input[readonly]{background:var(--bg2);color:var(--mut)}
+.mbox textarea.xprev{flex:none;height:120px}
+.dfoot input{flex:1;min-width:0;max-width:340px;padding:5px 8px;border:1px solid var(--line2);border-radius:8px;font:12px var(--mono);background:var(--bg);color:var(--fg)}
+.dfoot .msg{flex:1}
+.mbox.xbox{width:min(980px,100%)}
+.xbody{grid-template-columns:minmax(340px,44%) 1fr}
+.xf{display:grid;grid-template-columns:auto 18px minmax(60px,1fr) minmax(70px,1fr) auto auto;gap:4px;align-items:center;padding:2px 4px;font:12px var(--mono)}
+.xf.drag{opacity:.4}.xf.over{box-shadow:inset 0 2px 0 var(--acc)}
+.xf .xname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xf .xalias{min-width:0;padding:2px 6px;border:1px solid var(--line2);border-radius:6px;font:11.5px var(--mono);background:var(--bg);color:var(--fg)}
+.xf .xtw{width:18px;height:18px;padding:0}
+.xf button.icon{height:20px;width:20px;padding:0}
+.xpreset{display:flex;gap:6px}.xpreset select{flex:1}
+.xopts [hidden]{display:none!important}

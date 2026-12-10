@@ -164,7 +164,8 @@ func (p *plugin) Handle(_ dbx.RequestContext, method string, raw json.RawMessage
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), queryTimeout)
 		defer cancel()
-		res, err := c.Execute(ctx, text(v["database"]), plan)
+		maxRows, _ := v["maxRows"].(float64)
+		res, err := c.ExecuteMax(ctx, text(v["database"]), plan, int64(maxRows))
 		if err != nil {
 			return nil, fail(err)
 		}
@@ -238,6 +239,20 @@ func (p *plugin) editDoc(ctx context.Context, c *mongoexec.Conn, method string, 
 		val, err := mongoexec.ParseExt(text(v["value"]))
 		if err != nil {
 			return nil, err
+		}
+		if scope := text(v["scope"]); scope != "" && scope != "one" {
+			if dry, _ := v["dryRun"].(bool); dry {
+				n, err := c.CountScope(ctx, db, coll, text(v["path"]), scope)
+				if err != nil {
+					return nil, err
+				}
+				return map[string]any{"matched": n}, nil
+			}
+			matched, modified, err := c.SetFieldScope(ctx, db, coll, text(v["path"]), val, scope)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"matched": matched, "modified": modified}, nil
 		}
 		keep, _ := v["keepType"].(bool)
 		return c.SetField(ctx, db, coll, id, text(v["path"]), val, keep)

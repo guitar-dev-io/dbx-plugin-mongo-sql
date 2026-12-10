@@ -18,6 +18,9 @@ import (
 // DefaultLimit caps unbounded queries so a stray SELECT * cannot flood the UI.
 const DefaultLimit = 1000
 
+// ExportMaxRows is the most rows an export may re-fetch (the grid itself stays at DefaultLimit).
+const ExportMaxRows = 100000
+
 // MaxSubqueryRows bounds an uncorrelated subquery, whose values are inlined into the query.
 const MaxSubqueryRows = 100000
 
@@ -96,6 +99,17 @@ func (c *Conn) Collections(ctx context.Context, db string) ([]string, error) {
 
 // Execute translates nothing: it runs an already translated plan.
 func (c *Conn) Execute(ctx context.Context, db string, plan *sqlmongo.Plan) (*Result, error) {
+	return c.ExecuteMax(ctx, db, plan, DefaultLimit)
+}
+
+// ExecuteMax is Execute with a different cap on the rows an unbounded query returns.
+func (c *Conn) ExecuteMax(ctx context.Context, db string, plan *sqlmongo.Plan, maxRows int64) (*Result, error) {
+	if maxRows <= 0 {
+		maxRows = DefaultLimit
+	}
+	if maxRows > ExportMaxRows {
+		maxRows = ExportMaxRows
+	}
 	if db == "" {
 		db = c.Database
 	}
@@ -136,7 +150,7 @@ func (c *Conn) Execute(ctx context.Context, db string, plan *sqlmongo.Plan) (*Re
 		cp.Projection["_id"] = 1
 		plan, hideID = &cp, true
 	}
-	cur, capped, err := read(ctx, coll, plan, DefaultLimit)
+	cur, capped, err := read(ctx, coll, plan, maxRows)
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +195,7 @@ func (c *Conn) Execute(ctx context.Context, db string, plan *sqlmongo.Plan) (*Re
 		sort.Strings(res.Columns)
 		res.Rows = append(res.Rows, row)
 	}
-	res.Truncated = capped && len(res.Rows) >= DefaultLimit
+	res.Truncated = capped && int64(len(res.Rows)) >= maxRows
 	return res, nil
 }
 
